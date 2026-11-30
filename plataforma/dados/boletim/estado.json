@@ -1,11 +1,11 @@
 {
- "emitido_utc": "2026-11-29T12:04:17+00:00",
+ "emitido_utc": "2026-11-30T13:51:49+00:00",
  "versao_codigo": "0.1.0",
  "fonte": "online",
  "problemas": [],
- "data_da_previsao": "2026-11-29",
- "dados_obtidos_utc": "2026-11-29T12:08:38+00:00",
- "idade_dos_dados_horas": -0.1,
+ "data_da_previsao": "2026-11-30",
+ "dados_obtidos_utc": "2026-11-30T13:51:52+00:00",
+ "idade_dos_dados_horas": -0.0,
  "desatualizado": false,
  "cenarios": 51,
  "limites_caudal": {
