@@ -1256,8 +1256,9 @@ def modelos_em_detalhe() -> None:
             T.caption("Abaixo da linha tracejada (0,7) o troço fica marcado com fiabilidade reduzida e não gera avisos.")
         with T.guard("as fórmulas de turbidez"):
             T.subtitle("Fórmulas de turbidez testadas com medições reais (GLORIA)")
-            T.table(ml("validacao_gloria", V))
-            T.caption("fator_tipico 2,5 quer dizer que uma estimativa isolada pode ser duas vezes e meia maior ou menor do que a medição. Por isso a plataforma mostra classes, não números.")
+            T.table(ml("validacao_gloria", V).rename(columns={"teste": "Teste", "amostras": "Amostras", "r2_log": "R² (escala logarítmica)",
+                    "correlacao_log": "Correlação (escala logarítmica)", "fator_tipico": "Factor típico", "razao_mediana": "Razão mediana", "nota": "Nota"}))
+            T.caption("Um factor típico de 2,5 quer dizer que uma estimativa isolada pode ser duas vezes e meia maior ou menor do que a medição. Por isso a plataforma mostra classes, não números.")
 
     with st.expander(t("O que testámos e rejeitámos")):
         T.note("Um sistema é tão sério quanto os testes que deixa falhar. Estes foram feitos e <b>não passaram</b>, e por isso não estão na plataforma.", "neutra")
@@ -1352,7 +1353,7 @@ def pagina_sobre() -> None:
             ("A água está \"normal\". Posso bebê-la?", "Não sem a tratar. O satélite vê a cor da água; não vê micróbios nem químicos. Ferva a água ou use cloro."),
             ("O que quer dizer \"previsão indisponível\"?", "Que a plataforma não tem um boletim das últimas 36 horas. Não quer dizer que não há perigo: nesse caso, ouça os avisos oficiais."),
             ("Isto substitui os avisos do INGD?", "Não. É um serviço experimental. Se as autoridades derem uma ordem, siga a ordem."),
-            ("Como posso falar com a equipa?", "Para questões técnicas, escreva para o email no fim da página ou envie uma mensagem por WhatsApp. Também estamos no Facebook e no LinkedIn.")):
+            ("Como posso falar com a equipa?", "Escreva para o e-mail no fim da página. Também estamos no Facebook e no LinkedIn.")):
         with st.expander(t(pergunta)):
             T.html(f"<p>{t(resposta)}</p>")
 
@@ -1409,8 +1410,7 @@ def pagina_sobre() -> None:
            "usar a ciência e as técnicas da observação do céu para resolver problemas na Terra.") + "</p>" + T.support_logos(dark_background=False), kind="suave")
     T.section("Fale connosco", "Para questões técnicas, parcerias ou para nos dizer o que falta na plataforma.", "Contactos", "contactos")
     T.card("", T.social().replace("ete-redes", "ete-redes claras")
-           + f"<p><b>{t('Questões técnicas')}:</b> <a href='mailto:{T.CONTACTOS['email']}'>{T.CONTACTOS['email']}</a></p>"
-           + f"<p><b>WhatsApp:</b> <a href='{T.CONTACTOS['whatsapp']}' target='_blank' rel='noopener'>{T.CONTACTOS['telefone']}</a></p>")
+           + f"<p><b>{t('E-mail')}:</b> <a href='mailto:{T.CONTACTOS['email']}'>{T.CONTACTOS['email']}</a></p>")
     T.note("Serviço experimental. Não substitui os avisos oficiais do INGD, do INAM e da ARA-Sul. Se as autoridades derem uma ordem, siga a ordem.", "aviso")
 
 
@@ -1800,17 +1800,17 @@ def pagina_zona() -> None:
 # place, WhatsApp number and language, and the WhatsApp messages use the name. Rules and security: contas.py.
 COOKIE = "ete_sessao"                                     # the device ticket of "stay signed in" (30 days)
 MENSAGENS_CONTA = {
-    "errado": "O nome de utilizador ou a senha não estão certos.",
+    "errado": "O nome de utilizador ou a palavra-passe não estão certos.",
     "fechada": "Demasiadas tentativas erradas. Por segurança, a conta fica fechada durante {minutos} minutos.",
     "utilizador_invalido": "O nome de utilizador deve ter de 3 a 30 letras sem acentos ou algarismos (pode ter ponto, hífen e sublinhado), sem espaços.",
     "utilizador_existe": "Este nome de utilizador já existe. Escolha outro.",
     "nome_invalido": "Escreva o nome só com letras (pode ter espaços e hífens).",
     "nome_incompleto": "Escreva o seu nome completo: o nome e o apelido.",
     "telefone_invalido": "Este número não parece certo. Escreva o número de WhatsApp com 9 algarismos, por exemplo 84 123 4567.",
-    "senhas_diferentes": "As duas senhas não são iguais.",
-    "senha_curta": "A senha deve ter pelo menos 8 caracteres.",
-    "senha_longa": "A senha é demasiado longa (no máximo 128 caracteres).",
-    "senha_fraca": "Essa senha é fácil de adivinhar. Misture palavras, algarismos e sinais, e não use o seu nome de utilizador.",
+    "senhas_diferentes": "As duas palavras-passe não são iguais.",
+    "senha_curta": "A palavra-passe deve ter pelo menos 8 caracteres.",
+    "senha_longa": "A palavra-passe é demasiado longa (no máximo 128 caracteres).",
+    "senha_fraca": "Essa palavra-passe é fácil de adivinhar. Misture palavras, algarismos e sinais, e não use o seu nome de utilizador.",
     "sem_consentimento": "Para criar a conta, marque a caixa «Aceito».",
     "erro": "Não foi possível guardar agora. Tente de novo mais tarde.",
 }
@@ -1887,7 +1887,7 @@ def formulario_entrar() -> None:
     T.subtitle("Entrar")
     with st.form("form_entrar", border=False):
         utilizador = st.text_input(t("Nome de utilizador"), key="entrar_utilizador", max_chars=30, autocomplete="username")
-        senha = st.text_input(t("Senha"), type="password", key="entrar_senha", max_chars=128, autocomplete="current-password")
+        senha = st.text_input(t("Palavra-passe"), type="password", key="entrar_senha", max_chars=128, autocomplete="current-password")
         manter = st.checkbox(t("Manter a sessão iniciada neste aparelho (30 dias)"), value=True, key="entrar_manter")
         enviado = st.form_submit_button(t("Entrar"), type="primary", width="stretch", key="entrar_enviar")
     if enviado:
@@ -1899,14 +1899,14 @@ def formulario_entrar() -> None:
             iniciar(dados["conta"], manter)
             st.rerun()
         aviso_da_conta(resultado, dados)
-    with st.expander(t("Esqueceu a senha?")):
+    with st.expander(t("Esqueceu a palavra-passe?")):
         T.html(f"<p class='ete-miudo'>{t('Use o código de recuperação que recebeu ao criar a conta. Depois recebe um código novo.')}</p>")
         with st.form("form_recuperar", border=False):
             utilizador = st.text_input(t("Nome de utilizador"), key="recuperar_utilizador", max_chars=30)
             codigo = st.text_input(t("Código de recuperação"), key="recuperar_codigo", max_chars=20, placeholder="ABCD-EFGH-JKLM")
-            nova = st.text_input(t("Senha nova"), type="password", key="recuperar_nova", max_chars=128, autocomplete="new-password")
-            repetida = st.text_input(t("Repita a senha nova"), type="password", key="recuperar_repetida", max_chars=128, autocomplete="new-password")
-            mudar = st.form_submit_button(t("Mudar a senha"), width="stretch", key="recuperar_enviar")
+            nova = st.text_input(t("Palavra-passe nova"), type="password", key="recuperar_nova", max_chars=128, autocomplete="new-password")
+            repetida = st.text_input(t("Repita a palavra-passe nova"), type="password", key="recuperar_repetida", max_chars=128, autocomplete="new-password")
+            mudar = st.form_submit_button(t("Mudar a palavra-passe"), width="stretch", key="recuperar_enviar")
         if mudar:
             try:
                 resultado, dados = contas.recuperar(utilizador, codigo, nova, repetida)
@@ -1914,7 +1914,7 @@ def formulario_entrar() -> None:
                 resultado, dados = "erro", {}
             if resultado == "ok":
                 st.session_state["_codigo_novo"] = dados["codigo"]
-                T.note("Pronto: a senha foi mudada. Entre com a senha nova. Guarde o código de recuperação novo, mostrado em baixo.")
+                T.note("Pronto: a palavra-passe foi mudada. Entre com a palavra-passe nova. Guarde o código de recuperação novo, mostrado em baixo.")
                 T.html(f"<div class='ete-codigo'>{T.html_escape(dados['codigo'])}</div>")
             else:
                 aviso_da_conta("errado" if resultado == "errado" else resultado, dados)
@@ -1929,8 +1929,8 @@ def formulario_criar() -> None:
         utilizador = st.text_input(t("Nome de utilizador"), key="criar_utilizador", max_chars=30, autocomplete="username",
                                    help=t("De 3 a 30 letras sem acentos ou algarismos; pode ter ponto, hífen e sublinhado. Por exemplo: ana.cossa"))
         a, b = st.columns(2)
-        senha = a.text_input(t("Senha"), type="password", key="criar_senha", max_chars=128, autocomplete="new-password", help=t("Pelo menos 8 caracteres."))
-        repetida = b.text_input(t("Repita a senha"), type="password", key="criar_repetida", max_chars=128, autocomplete="new-password")
+        senha = a.text_input(t("Palavra-passe"), type="password", key="criar_senha", max_chars=128, autocomplete="new-password", help=t("Pelo menos 8 caracteres."))
+        repetida = b.text_input(t("Repita a palavra-passe"), type="password", key="criar_repetida", max_chars=128, autocomplete="new-password")
         lugar = st.selectbox(t("Onde vive? (opcional)"), [""] + _lugares_para_escolher() + [outro], key="criar_lugar",
                              format_func=lambda v: t("Escolha o seu bairro ou lugar") if v == "" else t("Outro lugar / não sei") if v == outro else v)
         telefone = st.text_input(t("O seu número de WhatsApp (opcional)"), placeholder="84 123 4567", key="criar_telefone", max_chars=20)
@@ -1958,7 +1958,7 @@ def a_minha_conta(conta: dict) -> None:
     if codigo:                                            # shown once, right after the account was created
         with st.container(key="caixa_codigo"):
             T.html(f"<div class='ete-olho'>{t('Código de recuperação')}</div><div class='cab'>{t('Guarde este código')}</div>"
-                   f"<div class='ete-codigo'>{T.html_escape(codigo)}</div><p>{t('Se esquecer a senha, é com este código que escolhe uma nova. Escreva-o num papel ou guarde-o no telefone: por segurança, não o mostramos outra vez.')}</p>")
+                   f"<div class='ete-codigo'>{T.html_escape(codigo)}</div><p>{t('Se esquecer a palavra-passe, é com este código que escolhe uma nova. Escreva-o num papel ou guarde-o no telefone: por segurança, não o mostramos outra vez.')}</p>")
             st.button(t("Já guardei o código"), key="codigo_guardado", type="primary", on_click=lambda: st.session_state.pop("_codigo_novo", None))
 
     # 1. the place
@@ -2026,15 +2026,15 @@ def a_minha_conta(conta: dict) -> None:
         aviso_da_conta(resultado)
 
     # 4. security
-    T.section("Segurança", "A sua senha nunca é guardada: guardamos só uma impressão digital dela, que ninguém consegue ler, nem a equipa.", "Segurança")
+    T.section("Segurança", "A sua palavra-passe nunca é guardada: guardamos só uma impressão digital dela, que ninguém consegue ler, nem a equipa.", "Segurança")
     a, b = st.columns(2, gap="large")
     with a:
-        T.subtitle("Mudar a senha")
+        T.subtitle("Mudar a palavra-passe")
         with st.form("form_senha", border=False):
-            actual = st.text_input(t("Senha actual"), type="password", key="senha_actual", max_chars=128, autocomplete="current-password")
-            nova = st.text_input(t("Senha nova"), type="password", key="senha_nova", max_chars=128, autocomplete="new-password")
-            repetida = st.text_input(t("Repita a senha nova"), type="password", key="senha_repetida", max_chars=128, autocomplete="new-password")
-            mudar = st.form_submit_button(t("Mudar a senha"), key="senha_enviar")
+            actual = st.text_input(t("Palavra-passe actual"), type="password", key="senha_actual", max_chars=128, autocomplete="current-password")
+            nova = st.text_input(t("Palavra-passe nova"), type="password", key="senha_nova", max_chars=128, autocomplete="new-password")
+            repetida = st.text_input(t("Repita a palavra-passe nova"), type="password", key="senha_repetida", max_chars=128, autocomplete="new-password")
+            mudar = st.form_submit_button(t("Mudar a palavra-passe"), key="senha_enviar")
         if mudar:
             try:
                 resultado = contas.mudar_senha(conta["id"], actual, nova, repetida)
@@ -2043,7 +2043,7 @@ def a_minha_conta(conta: dict) -> None:
             if resultado == "ok":
                 if st.session_state.get("_bilhete"):          # the other devices were signed out; this one keeps a new ticket
                     st.session_state["_bilhete"] = st.session_state["_cookie"] = contas.abrir_sessao(conta["id"])
-                T.note("Pronto: a senha foi mudada. Nos outros aparelhos, vai ser preciso entrar com a senha nova.")
+                T.note("Pronto: a palavra-passe foi mudada. Nos outros aparelhos, vai ser preciso entrar com a palavra-passe nova.")
             else:
                 aviso_da_conta("errado" if resultado == "errado" else resultado)
     with b:
@@ -2051,9 +2051,9 @@ def a_minha_conta(conta: dict) -> None:
         T.html(f"<p class='ete-sub'>{t('Termina a sessão neste aparelho. Os seus dados ficam guardados.')}</p>")
         st.button(t("Sair da conta"), on_click=terminar, key="conta_sair", icon=":material/logout:")
         with st.expander(t("Apagar a minha conta")):
-            T.html(f"<p>{t('Apaga a conta e todos os dados dela, para sempre. Escreva a senha para confirmar.')}</p>")
+            T.html(f"<p>{t('Apaga a conta e todos os dados dela, para sempre. Escreva a palavra-passe para confirmar.')}</p>")
             with st.form("form_apagar", border=False):
-                senha = st.text_input(t("Senha"), type="password", key="apagar_senha", max_chars=128, autocomplete="current-password")
+                senha = st.text_input(t("Palavra-passe"), type="password", key="apagar_senha", max_chars=128, autocomplete="current-password")
                 parar = st.checkbox(t("Também deixar de receber os alertas no WhatsApp"), value=True, key="apagar_alertas") if conta.get("telefone") else False
                 apagar = st.form_submit_button(t("Apagar a conta para sempre"), key="apagar_enviar")
             if apagar:
@@ -2091,7 +2091,7 @@ def pagina_conta() -> None:
         formulario_entrar()
     with direita, st.container(key="caixa_criar"):
         formulario_criar()
-    T.note("A senha nunca é guardada: guardamos só uma impressão digital dela, que ninguém consegue ler, nem a equipa. "
+    T.note("A palavra-passe nunca é guardada: guardamos só uma impressão digital dela, que ninguém consegue ler, nem a equipa. "
            "Os seus dados só servem para a sua conta e para os alertas que pedir, e pode apagá-los quando quiser.", "neutra")
 
 

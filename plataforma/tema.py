@@ -804,9 +804,7 @@ ARTE = ("<svg class='arte' viewBox='0 0 380 260' aria-hidden='true'><g fill='non
 CONTACTOS = {
     "facebook": "https://www.facebook.com/share/p/1KXjcbTmvm/",
     "linkedin": "https://www.linkedin.com/posts/sadi-mozambique-656809437_eyestoearth-ete-mozambique-share-7515663344184516608-0BSp/",
-    "whatsapp": "https://wa.me/258841349563",
-    "telefone": "+258 84 134 9563",
-    "email": "ezequias.miocha6162@gmail.com",
+    "email": "mozscienceaplicationdevelopmen@gmail.com",   # the only direct contact: no telephone number (2/12/2026)
 }
 APOIOS = [("oad", "IAU Office of Astronomy for Development", "https://www.astro4dev.org/"),
           ("dara", "DARA: Development in Africa with Radio Astronomy", "https://www.dara-project.org/")]
@@ -829,17 +827,16 @@ def imagem(nome: str, altura: int) -> str:
 
 _REDES = {
     "facebook": "<svg viewBox='0 0 24 24' width='18' height='18' aria-hidden='true'><path fill='currentColor' d='M13.5 21v-7.600h2.600l.400-3h-3V8.500c0-.900.300-1.500 1.600-1.500H16.700V4.300c-.300 0-1.200-.100-2.300-.100-2.300 0-3.900 1.400-3.900 4v2.200H8v3h2.500V21z'/></svg>",
-    "whatsapp": "<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"
-                "<path d='M4.200 19.800l1.100-3.900A8.300 8.300 0 1 1 8.300 19z'/><path d='M9.200 8.300c.300-.600.700-.600 1-.500l.800 1.700c.100.300 0 .500-.200.700l-.500.600c.500 1.100 1.400 2 2.500 2.500l.600-.500c.200-.200.400-.300.700-.200l1.700.800c.100.300.100.700-.500 1-.700.400-1.600.500-2.600.100a8.400 8.400 0 0 1-4.100-4.100c-.400-1-.300-1.900.100-2.600z' fill='currentColor' stroke='none'/></svg>",
     "linkedin": "<svg viewBox='0 0 24 24' width='17' height='17' aria-hidden='true'><path fill='currentColor' d='M5.200 8.800h3.100V19H5.200zM6.700 4a1.800 1.800 0 1 1 0 3.600 1.800 1.800 0 0 1 0-3.600zM10.300 8.800h3v1.400c.400-.800 1.500-1.700 3.100-1.700 3.300 0 3.900 2.200 3.900 5V19h-3.100v-4.900c0-1.200 0-2.700-1.700-2.700s-1.900 1.300-1.900 2.600V19h-3.100z'/></svg>",
     "email": "<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3.500' y='5.500' width='17' height='13' rx='2.500'/><path d='M4 7l8 6 8-6'/></svg>",
 }
 
 
 def social(small: bool = False, light: bool = False) -> str:
-    """Round buttons for Facebook, WhatsApp, LinkedIn and e-mail (they open in a new tab). `light`: for a light background."""
-    items = [("facebook", CONTACTOS["facebook"], "Facebook"), ("whatsapp", CONTACTOS["whatsapp"], "WhatsApp " + CONTACTOS["telefone"]),
-             ("linkedin", CONTACTOS["linkedin"], "LinkedIn"), ("email", "mailto:" + CONTACTOS["email"], t("Questões técnicas") + ": " + CONTACTOS["email"])]
+    """Round buttons for Facebook, LinkedIn and e-mail (they open in a new tab). `light`: for a light background.
+    No telephone: the only direct contact is the e-mail."""
+    items = [("facebook", CONTACTOS["facebook"], "Facebook"), ("linkedin", CONTACTOS["linkedin"], "LinkedIn"),
+             ("email", "mailto:" + CONTACTOS["email"], t("E-mail") + ": " + CONTACTOS["email"])]
     links = "".join(f"<a class='ete-rede' href='{href}' target='_blank' rel='noopener' title='{label}' aria-label='{label}'>{_REDES[k]}</a>" for k, href, label in items)
     return f"<div class='ete-redes{' pequenas' if small else ''}{' claras' if light else ''}'>{links}</div>"
 
@@ -934,8 +931,7 @@ def footer(notice: str, light_page: str = "") -> None:
          f"<div><div class='nome'><img src='{imagem('ete', 96)}' alt='' width='46' height='46'>Eyes to Earth</div>"
          f"<p>{t('Olhos no céu para proteger quem vive junto ao rio. Monitorização da qualidade da água do Incomáti e alertas de cheia para Marracuene, com satélites e machine learning, actualizados todas as manhãs.')}</p></div>"
          f"<div><div class='h'>{t('Contactos')}</div>{social()}"
-         f"<p class='contacto'><span>{t('Questões técnicas')}</span><a href='mailto:{CONTACTOS['email']}'>{CONTACTOS['email']}</a></p>"
-         f"<p class='contacto'><span>WhatsApp</span><a href='{CONTACTOS['whatsapp']}' target='_blank' rel='noopener'>{CONTACTOS['telefone']}</a></p></div>"
+         f"<p class='contacto'><span>{t('E-mail')}</span><a href='mailto:{CONTACTOS['email']}'>{CONTACTOS['email']}</a></p></div>"
          f"<div><div class='h'>{t('Importante')}</div><p>{t(notice)} {t('Se as autoridades derem uma ordem, siga a ordem.')}</p>{light}</div>"
          f"<div><div class='h'>{t('Com o apoio de')}</div>{support_logos(True)}"
          f"<div class='h' style='margin-top:18px'>{t('Dados abertos')}</div><p>Copernicus, NASA, USGS, ESA, ECMWF, OpenStreetMap, GeoNames.</p></div>"

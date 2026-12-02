@@ -16,6 +16,7 @@ boletim antigo, a primeira página diz "previsão indisponível" e não mostra n
 
 import sqlite3
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -213,6 +214,10 @@ app = open_page("sobre")
 import curiosidades
 
 report("O projecto: todas as curiosidades", app, page_text(app).count("class='ete-curiosidade'") == len(curiosidades.CURIOSIDADES))
+# contacts (2/12/2026): only the e-mail, no telephone number anywhere (cards, round buttons, footer)
+texto = page_text(app)
+report("Contactos: só o e-mail, sem número de telefone", app, "mailto:mozscienceaplicationdevelopmen@gmail.com" in texto
+       and not re.search(r"wa\.me/\d|\+258|134 9563|ezequias\.miocha", texto))
 
 # plants on the water: no warning from a single image, an old month, an unreliable section or a small share
 import conselhos
@@ -308,7 +313,7 @@ app = open_page("conta")
 app.text_input(key="entrar_utilizador").input("ana.cossa")
 app.text_input(key="entrar_senha").input("senha-errada-1")
 app.button(key="entrar_enviar").click().run()
-report("Conta: senha errada não entra, e não diz o que falhou", app, "conta" not in app.session_state and "O nome de utilizador ou a senha não estão certos" in page_text(app))
+report("Conta: palavra-passe errada não entra, e não diz o que falhou", app, "conta" not in app.session_state and "O nome de utilizador ou a palavra-passe não estão certos" in page_text(app))
 app.text_input(key="entrar_senha").input("Rio-Incomati-26")
 app.button(key="entrar_enviar").click().run()
 report("Conta: entra com a senha certa", app, "conta" in app.session_state and app.session_state["conta"]["utilizador"] == "ana.cossa")

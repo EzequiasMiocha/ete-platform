@@ -117,8 +117,8 @@ per_year = perfect.groupby(perfect.index.year)["level"].value_counts().unstack(f
 ax = per_year[["amarelo", "laranja", "vermelho"]].plot.bar(stacked=True, figsize=(14, 3.8), color=["#f1c40f", "#e67e22", "#c0392b"], ylabel="dias", title="Dias em alerta por ano (caudal e chuva observados)")
 plt.tight_layout(); plt.savefig(REPORTS / "40_dias_em_alerta.png", dpi=110)
 
-events = {"jan 2026: primeira cheia mapeada em Marracuene": "2026-01-17", "jan 2026: maior extensão mapeada": "2026-01-24",
-          "fev 2023: ativação do Copernicus para Maputo": "2023-02-11"}
+events = {"Janeiro de 2026: primeira cheia mapeada em Marracuene": "2026-01-17", "Janeiro de 2026: maior extensão mapeada": "2026-01-24",
+          "Fevereiro de 2023: activação do Copernicus para Maputo": "2023-02-11"}
 lead = pd.DataFrame({name: alerts.lead_time(perfect, day) for name, day in events.items()}).T
 lead.to_csv(REPORTS / "40_antecedencia_teto.csv")
 lead

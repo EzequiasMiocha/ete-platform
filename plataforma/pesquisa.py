@@ -47,7 +47,7 @@ TEMAS = [
     ("modelos", "projecto", "Os modelos de machine learning", "sobre", "modelos",
      "modelo modelos machine learning inteligencia artificial ia algoritmo treino testes models artificial intelligence ai modeles"),
     ("conta", "conta", "A minha conta: entrar ou criar conta", "conta", "",
-     "conta entrar login senha registar registo criar utilizador perfil dados sessao account sign password register profile compte connexion mot passe inscrire profil"),
+     "conta entrar login senha palavra-passe palavra passe registar registo criar utilizador perfil dados sessao account sign password register profile compte connexion mot passe inscrire profil"),
     ("perguntas", "projecto", "Perguntas frequentes", "sobre", "perguntas",
      "perguntas duvidas ajuda frequentes faq questions help aide"),
 ]

@@ -668,9 +668,9 @@ plt.tight_layout(); plt.savefig(REPORTS / "32_alerta_janeiro_2026.png", dpi=110)
     ("md", "## 4. Teriam as regras avisado a tempo?"),
     ("code", """\
 events = {
-    "jan 2026: primeira cheia mapeada em Marracuene (Copernicus)": "2026-01-17",
-    "jan 2026: maior extensão mapeada (Copernicus)": "2026-01-24",
-    "fev 2023: ativação do Copernicus para a província de Maputo": "2023-02-11",
+    "Janeiro de 2026: primeira cheia mapeada em Marracuene (Copernicus)": "2026-01-17",
+    "Janeiro de 2026: maior extensão mapeada (Copernicus)": "2026-01-24",
+    "Fevereiro de 2023: activação do Copernicus para a província de Maputo": "2023-02-11",
 }
 antecedencia = pd.DataFrame({name: alerts.lead_time(daily, day) for name, day in events.items()}).T
 antecedencia.to_csv(REPORTS / "32_antecedencia_dos_alertas.csv")
