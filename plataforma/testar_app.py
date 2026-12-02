@@ -278,6 +278,8 @@ submit(app, "Quero receber")
 report("Inscrição guarda o nome completo, o número, o lugar e o perfil", app,
        [(r["nome"], r["telefone"], r["lugar"], r["estado"], r["sexo"], r["faixa_etaria"], r["profissao"]) for r in rows()]
        == [("Maria Cossa", "258841234567", "Machubo", "activa", "mulher", "60_mais", "agricultor")])
+report("Inscrição: fica à espera da resposta no WhatsApp e a página explica a pergunta (SIM ou NÃO)", app,
+       [r["confirmacao"] for r in rows()] == ["pendente"] and "Bem-vindo(a) ao ETE" in page_text(app) and "<b>SIM</b>" in page_text(app))
 app.text_input(key="pagina_telefone").input("12 34")
 submit(app, "Quero receber")
 report("Número errado não é guardado", app, len(rows()) == 1)
@@ -286,6 +288,14 @@ submit(app, "Deixar de receber os alertas")
 report("Deixar de receber marca o número como removido", app, [r["estado"] for r in rows()] == ["removido"])
 shown = " ".join(str(m.value) for m in app.markdown)
 report("A plataforma nunca mostra a lista de números", app, "258841234567" not in shown)
+# the conversation shown on the alerts page: the welcome question with its two buttons, the answer SIM, and our reply
+for lingua, cabecalho, botoes, resposta in (("pt", "Bem-vindo(a) ao ETE", ("Sim", "Não"), "Obrigado"), ("en", "Welcome to ETE", ("Yes", "No"), "Thank you"),
+                                            ("fr", "Bienvenue sur ETE", ("Oui", "Non"), "Merci")):
+    app = open_page("alertas", lingua)
+    texto = page_text(app)
+    report(f"[{lingua}] Alertas: a conversa no WhatsApp (pergunta, botões, resposta a SIM)", app,
+           f"<div class='cabecalho'>{cabecalho}</div>" in texto and all(f"<span>↩</span>{b}</div>" in texto for b in botoes)
+           and "class='bolha pessoa'" in texto and f"<div class='texto'>{resposta}" in texto)
 
 # accounts: open one, the recovery code once, sign out, a wrong password, sign in, the details in the sign-up form, alerts, delete
 import contas

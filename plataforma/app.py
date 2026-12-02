@@ -945,14 +945,19 @@ def formulario_inscricao(chave: str) -> bool:
         return True
     else:
         enviada = False
-        try:                                              # the welcome at once, with the situation of the next 10 days (official API only)
-            enviada, _ = alertas_whatsapp.boas_vindas_agora(inscricoes.normalizar_telefone(telefone) or "")
+        try:                                              # «Bem-vindo(a) ao ETE» and the question, at once (official API only; otherwise the morning run)
+            enviada, _ = alertas_whatsapp.pergunta_agora(inscricoes.normalizar_telefone(telefone) or "")
         except Exception:
             enviada = False
-        frase = ("Acabámos de lhe enviar uma mensagem com a situação dos próximos 10 dias." if enviada
-                 else "Em breve recebe uma mensagem de boas-vindas, com a situação dos próximos 10 dias.")
-        T.card(t("Pronto! Está inscrito."), "<p>" + t("Vamos escrever para <b>{numero}</b> só quando houver perigo de cheia, e quando o perigo passar.", numero=numero)
-               + " " + t(frase) + "</p>", "WhatsApp", "suave")
+        if resultado == "actualizado":                    # already receiving (answered SIM): only the details changed
+            T.card(t("Pronto! Os seus dados foram actualizados."), "<p>" + t("Vamos escrever para <b>{numero}</b> só quando houver perigo de cheia, e quando o perigo passar.",
+                                                                             numero=numero) + "</p>", "WhatsApp", "suave")
+            return True
+        frase = ("Acabámos de lhe enviar no WhatsApp a mensagem «Bem-vindo(a) ao ETE», com uma pergunta: quer receber as notificações para os próximos dias?" if enviada
+                 else "Em breve recebe no WhatsApp a mensagem «Bem-vindo(a) ao ETE», com uma pergunta: quer receber as notificações para os próximos dias?")
+        titulo = "Pronto! Está inscrito." if resultado == "ok" else "Este número já estava inscrito: vamos perguntar outra vez."
+        T.card(t(titulo), "<p>" + t(frase) + "</p><p>" + t("Responda <b>SIM</b> e recebe logo a situação dos próximos 10 dias e, depois, os alertas quando houver perigo. "
+                                                           "Responda <b>NÃO</b> e não enviamos nada.") + "</p>", "WhatsApp", "suave")
         return True
     return False
 
@@ -968,6 +973,7 @@ def convite_alertas() -> None:
         T.html(f"<div class='ete-convite'><div class='ic'>{T.icon('mensagem', 30)}</div><ul>"
                f"<li>{t('Só escrevemos quando houver <b>perigo de cheia</b> no rio Incomáti, e quando o perigo passar.')}</li>"
                f"<li>{t('A mensagem diz <b>que lugares podem alagar</b> e o que fazer.')}</li>"
+               f"<li>{t('Primeiro perguntamos no WhatsApp se quer receber: responda <b>SIM</b> ou <b>NÃO</b>.')}</li>"
                f"<li>{t('É grátis e pode sair quando quiser.')}</li></ul></div>")
         # A click inside a dialog only reruns the dialog itself, which would draw it again: the whole page
         # is rerun instead, and the invitation (now marked as seen) is no longer drawn, so the dialog closes.
@@ -1016,23 +1022,28 @@ def pagina_alertas() -> None:
     T.page_head("Alertas no WhatsApp", "Avisamos no seu telefone quando houver perigo de cheia",
                 "Deixe o seu número e onde vive. Quando o rio Incomáti estiver perto de alagar Marracuene, recebe uma mensagem curta no WhatsApp.")
     T.steps([("Inscreva-se", "Escreva o seu número de WhatsApp e escolha onde vive. Demora um minuto."),
-             ("Logo a seguir", "Recebe uma mensagem com a situação dos próximos 10 dias: cheias e cor da água, dia a dia."),
-             ("Só em caso de perigo", "Depois só escrevemos quando o alerta for laranja ou vermelho, e outra vez quando o perigo passar."),
-             ("Lugares e conselhos", "Cada mensagem diz que lugares podem alagar, o que fazer e traz a ligação para esta plataforma.")])
+             ("Bem-vindo(a) ao ETE", "Logo a seguir recebe uma mensagem no WhatsApp a perguntar se quer receber as notificações para os próximos dias."),
+             ("Responda SIM ou NÃO", "Com SIM, recebe logo a situação dos próximos 10 dias. Com NÃO, agradecemos e não enviamos nada até nos voltar a contactar."),
+             ("Só em caso de perigo", "Depois só escrevemos quando o alerta for laranja ou vermelho, e outra vez quando o perigo passar. Para sair, escreva SAIR.")])
     esquerda, direita = st.columns([1.15, 1], gap="large")
     with esquerda:
         with st.container(key="caixa_inscricao"):
             T.subtitle("Quero receber os alertas")
             formulario_inscricao("pagina")
     with direita:
-        T.subtitle("A mensagem que recebe ao inscrever-se")
+        T.subtitle("A conversa no WhatsApp, logo a seguir à inscrição")
         with T.guard("o exemplo de mensagem"):
             lingua = L.lingua()
-            prevista = alertas_whatsapp.prevista_da_cor()
-            texto, _ = alertas_whatsapp.mensagem("boas_vindas", {"lugar": "Marracuene", "lingua": lingua}, BOLETIM, serie("lugares_por_ordem", V), CONSELHOS,
-                                                 prevista, como_no_modelo=True)
-            T.whatsapp_preview(cartao_do_dia(lingua), texto, alertas_whatsapp.RODAPE[lingua], list(alertas_whatsapp.BOTOES[lingua]), f"{EMITIDO:%H:%M}")
-            T.caption("Com os números de hoje. A mensagem chega na língua que escolher, com o seu lugar e um conselho para o seu perfil.")
+            A = alertas_whatsapp
+            pessoa = {"lugar": "Marracuene", "lingua": lingua}
+            pergunta, _ = A.mensagem("pergunta", pessoa, {}, None, {}, como_no_modelo=True)
+            conversa = A.conversa_de_hoje(BOLETIM, A.prevista_da_cor(), serie("lugares_por_ordem", V))
+            hora = f"{EMITIDO:%H:%M}"
+            T.whatsapp_conversa([{"cabecalho": A.CABECALHO_PERGUNTA[lingua], "texto": pergunta, "rodape": A.RODAPE[lingua], "respostas": list(A.BOTOES_RESPOSTA[lingua]), "hora": hora},
+                                 {"de": "pessoa", "texto": A.BOTOES_RESPOSTA[lingua][0], "hora": hora},
+                                 {"imagem": cartao_do_dia(lingua), "texto": A.texto_conversa("sim", pessoa, conversa), "hora": hora}])
+            T.caption("Com os números de hoje, na língua que escolher, com o seu lugar e um conselho para o seu perfil. "
+                      "Quem responde NÃO recebe um agradecimento e mais nada, até nos voltar a escrever ou a inscrever-se aqui.")
         T.card("O seu número está protegido", "<p>" + t("Fica guardado só para enviar estes alertas. Não aparece na plataforma, não é partilhado nem vendido, "
                "e é apagado da lista quando pede para sair.") + "</p><p>" + t("O sexo, a idade e a profissão, se os indicar, só servem para escolher o conselho da mensagem "
                "e para a equipa saber, em números, que pessoas estão a ser avisadas.") + "</p>", "Privacidade", "suave")
@@ -1971,7 +1982,7 @@ def a_minha_conta(conta: dict) -> None:
         T.note("Ainda não escolheu o seu lugar. Escolha-o em «Os meus dados», em baixo.", "neutra")
 
     # 2. WhatsApp alerts on the account's number
-    T.section("Alertas no WhatsApp", "Recebe uma mensagem com o seu nome quando houver perigo de cheia, e quando o perigo passar.", "Alertas")
+    T.section("Alertas no WhatsApp", "Recebe uma mensagem com o seu nome quando houver perigo de cheia, e quando o perigo passar. Primeiro perguntamos no WhatsApp se quer receber.", "Alertas")
     telefone = conta.get("telefone")
     if not telefone:
         T.note("Acrescente o seu número de WhatsApp em «Os meus dados», em baixo, para receber os alertas.", "neutra")
@@ -1982,8 +1993,23 @@ def a_minha_conta(conta: dict) -> None:
             inscrita = next((r for r in inscricoes.activas(inscricoes.loja().listar()) if r["telefone"] == telefone), None)
             numero = inscricoes.esconder_telefone(telefone)
             if inscrita:
-                T.card(t("Está inscrito"), "<p>" + t("Os alertas vão para o número {numero}, em nome de {nome}.", numero=numero, nome=T.html_escape(inscrita.get("nome") or conta["nome"]))
-                       + "</p>", "WhatsApp", "suave")
+                resposta = inscricoes.confirmacao(inscrita)
+                if resposta == "sim":
+                    T.card(t("Está inscrito"), "<p>" + t("Os alertas vão para o número {numero}, em nome de {nome}.", numero=numero,
+                                                         nome=T.html_escape(inscrita.get("nome") or conta["nome"])) + "</p>", "WhatsApp", "suave")
+                elif resposta == "pendente":
+                    T.card(t("Falta responder no WhatsApp"), "<p>" + t("No WhatsApp do número {numero}, responda <b>SIM</b> à mensagem «Bem-vindo(a) ao ETE» para começar a receber as notificações.",
+                                                                       numero=numero) + "</p>", "WhatsApp", "suave")
+                else:
+                    T.card(t("Respondeu NÃO no WhatsApp"), "<p>" + t("O número {numero} não recebe notificações. Se mudou de ideias, escreva SIM no WhatsApp ou peça a pergunta outra vez.",
+                                                                     numero=numero) + "</p>", "WhatsApp", "suave")
+                    if st.button(t("Perguntar outra vez no WhatsApp"), key="conta_perguntar", type="primary"):
+                        try:
+                            inscricoes.inscrever(telefone, conta.get("lugar", ""), conta.get("lingua", "pt"), conta["nome"], True)
+                            alertas_whatsapp.pergunta_agora(telefone)
+                        except Exception:
+                            pass
+                        st.rerun()
                 if st.button(t("Deixar de receber os alertas"), key="conta_sair_alertas"):
                     inscricoes.cancelar(telefone)
                     st.rerun()
@@ -1996,7 +2022,7 @@ def a_minha_conta(conta: dict) -> None:
                         T.note("Para receber os alertas, marque a caixa «Aceito».", "aviso")
                     else:
                         try:
-                            alertas_whatsapp.boas_vindas_agora(telefone)
+                            alertas_whatsapp.pergunta_agora(telefone)
                         except Exception:
                             pass
                         st.rerun()

@@ -649,6 +649,11 @@ div[role="dialog"] h2, div[role="dialog"] [data-testid="stHeading"] * {font-fami
 .ete-wa .rodape {display: flex; justify-content: space-between; gap: 8px; padding: 2px 8px 8px 8px; font-size: .70rem; color: #667781;}
 .ete-wa .botao {border-top: 1px solid #E9EDEF; padding: 10px; text-align: center; color: #027EB5; font-weight: 600; font-size: .86rem;}
 .ete-wa .botao span {margin-right: 6px;}
+.ete-wa .bolha + .bolha {margin-top: 10px;}
+.ete-wa .bolha.pessoa {background: #DCF8C6; border-radius: 14px 4px 14px 14px; margin-left: auto; width: fit-content; max-width: 75%; padding: 2px 4px;}
+.ete-wa .bolha.pessoa .texto {padding: 6px 8px 0 8px;}
+.ete-wa .bolha.pessoa .rodape {justify-content: flex-end;}
+.ete-wa .cabecalho {padding: 8px 8px 0 8px; font-weight: 700; font-size: .9rem; color: #111B21;}
 
 /* ---------------------------------------------------------------- phones: navigation at the bottom, like an app */
 .st-key-nav_movel {display: none !important;}
@@ -1119,6 +1124,26 @@ def whatsapp_preview(card_png: bytes | None, text: str, footer: str, buttons: li
     st.html(f"<div class='ete-wa'><div class='topo'><img src='{imagem('ete', 96)}' alt=''><div><b>Eyes to Earth</b><small>{t('conta oficial dos alertas')}</small></div></div>"
             f"<div class='conversa'><div class='bolha'>{image}<div class='texto'>{body}</div><div class='rodape'><span>{html_escape(footer)}</span><span>{hour}</span></div>"
             f"{keys}</div></div></div>")
+
+
+def whatsapp_conversa(bubbles: list[dict]) -> None:
+    """A WhatsApp conversation: our messages on the left (optional bold header, picture, text, footer, link
+    buttons `ligacoes`, quick-reply buttons `respostas`) and the person's answers on the right (de="pessoa").
+    The texts are shown as given (already in the reader's language)."""
+    parts = []
+    for b in bubbles:
+        body = html_escape(b.get("texto", "")).replace("\n", "<br>")
+        if b.get("de") == "pessoa":
+            parts.append(f"<div class='bolha pessoa'><div class='texto'>{body}</div><div class='rodape'><span>{b.get('hora', '')}</span></div></div>")
+            continue
+        image = f"<img src='data:image/png;base64,{base64.b64encode(b['imagem']).decode()}' alt='{t('Cartão com a situação dos próximos 10 dias')}'>" if b.get("imagem") else ""
+        header = f"<div class='cabecalho'>{html_escape(b['cabecalho'])}</div>" if b.get("cabecalho") else ""
+        keys = "".join(f"<div class='botao'><span>↗</span>{html_escape(k)}</div>" for k in b.get("ligacoes", []))
+        keys += "".join(f"<div class='botao'><span>↩</span>{html_escape(k)}</div>" for k in b.get("respostas", []))
+        parts.append(f"<div class='bolha'>{image}{header}<div class='texto'>{body}</div><div class='rodape'><span>{html_escape(b.get('rodape', ''))}</span>"
+                     f"<span>{b.get('hora', '')}</span></div>{keys}</div>")
+    st.html(f"<div class='ete-wa'><div class='topo'><img src='{imagem('ete', 96)}' alt=''><div><b>Eyes to Earth</b><small>{t('conta oficial dos alertas')}</small></div></div>"
+            f"<div class='conversa'>{''.join(parts)}</div></div>")
 
 
 def html_escape(text: str) -> str:

@@ -1,5 +1,6 @@
--- Base de dados dos alertas no WhatsApp: tabela `subscritores` no Supabase.
--- Como usar: no painel do Supabase, abrir "SQL Editor", colar este texto e carregar em "Run". Só uma vez.
+-- Base de dados dos alertas no WhatsApp: tabelas `subscritores` e `whatsapp_textos` no Supabase.
+-- Como usar: no painel do Supabase, abrir "SQL Editor", colar este texto todo e carregar em "Run".
+-- Pode correr-se mais de uma vez: não apaga nada e só acrescenta o que faltar.
 -- As colunas são as mesmas da base local (plataforma/inscricoes.py).
 
 create table if not exists public.subscritores (
@@ -17,7 +18,10 @@ create table if not exists public.subscritores (
   boas_vindas_utc  text not null default '',         -- quando recebeu as boas-vindas
   removido_utc     text not null default '',         -- quando pediu para sair
   ultimo_envio_utc text not null default '',         -- quando recebeu o último alerta
-  envios           text not null default '0'         -- quantos alertas recebeu
+  envios           text not null default '0',        -- quantos alertas recebeu
+  confirmacao      text not null default '',         -- resposta à pergunta das boas-vindas: pendente, sim ou nao
+  resposta_utc     text not null default '',         -- quando respondeu
+  ultima_mensagem_id text not null default ''        -- a última mensagem da pessoa já tratada pela função
 );
 
 create index if not exists subscritores_telefone on public.subscritores (telefone);
@@ -34,3 +38,19 @@ alter table public.subscritores add column if not exists faixa_etaria     text n
 alter table public.subscritores add column if not exists profissao        text not null default '';  -- agricultor, pescador, ...
 alter table public.subscritores add column if not exists ultimo_envio_utc text not null default '';  -- último alerta recebido
 alter table public.subscritores add column if not exists envios           text not null default '0'; -- quantos alertas recebeu
+
+-- Versão 3 (2026-12-02): a conversa no WhatsApp. Quem se inscreve recebe «Bem-vindo(a) ao ETE» e a pergunta
+-- «Quer receber as notificações para os próximos dias?»; a resposta (SIM ou NÃO) fica em `confirmacao`.
+-- Numa tabela criada antes desta data, estas linhas acrescentam as colunas (não estragam nada se já existirem).
+alter table public.subscritores add column if not exists confirmacao        text not null default '';  -- pendente, sim ou nao
+alter table public.subscritores add column if not exists resposta_utc       text not null default '';  -- quando respondeu
+alter table public.subscritores add column if not exists ultima_mensagem_id text not null default '';  -- a última mensagem tratada
+
+-- Os textos das respostas, com a situação de hoje (escritos todas as manhãs pelo envio diário; sem dados pessoais).
+-- A função supabase/functions/whatsapp lê a linha «hoje» para responder a quem escreve.
+create table if not exists public.whatsapp_textos (
+  id              text primary key,                  -- «hoje»
+  actualizado_utc text not null default '',          -- quando foi escrita
+  dados           jsonb not null default '{}'::jsonb -- os textos nas três línguas, os lugares e os conselhos
+);
+alter table public.whatsapp_textos enable row level security;

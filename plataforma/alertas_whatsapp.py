@@ -3,12 +3,22 @@
 Corre todas as manhãs, depois do boletim (scripts/send_whatsapp_alerts.py, também chamado pelo
 pipeline diário). Decide se há que avisar, escreve a mensagem de cada pessoa na língua dela e envia.
 
-Quando se avisa
+A conversa (desde 2/12/2026)
+  * quem se inscreve recebe logo «Bem-vindo(a) ao ETE» e a pergunta «Quer receber as notificações para
+    os próximos dias?», com os botões Sim e Não (modelo ete_boas_vindas_pergunta);
+  * a resposta chega à função supabase/functions/whatsapp (o Streamlit não recebe mensagens):
+    SIM: obrigado, a situação dos próximos 10 dias com o cartão, e a partir daí os alertas;
+    NÃO: obrigado, e nada mais até a pessoa voltar a escrever ou a inscrever-se na plataforma;
+    SAIR (ou STOP): deixa de receber; qualquer outra palavra: a situação de hoje (a quem disse SIM)
+    ou a pergunta outra vez (a quem ainda não disse SIM);
+  * os textos dessas respostas, com os números de hoje, são escritos aqui (conversa_de_hoje) e guardados
+    todas as manhãs na tabela whatsapp_textos, onde a função os lê.
+
+Quando se avisa (só a quem respondeu SIM)
   * só com um boletim válido (nunca com dados antigos);
   * alerta LARANJA ou VERMELHO (o nível que metade ou mais dos cenários indica): mensagem de alerta;
   * de novo se o nível subir, ou como lembrete se o alerta durar (por defeito, de 2 em 2 dias);
-  * quando o nível desce abaixo de laranja: mensagem de fim de alerta;
-  * quem se inscreve recebe uma mensagem de boas-vindas (e o alerta, se houver um em curso).
+  * quando o nível desce abaixo de laranja: mensagem de fim de alerta.
 Cada mensagem diz pelo menos dois lugares que podem alagar: o lugar da pessoa primeiro, se estiver
 em risco, depois os que a água alcançou primeiro na cheia de 2026.
 
@@ -49,6 +59,8 @@ NIVEIS = {"pt": {"amarelo": "AMARELO", "laranja": "LARANJA", "vermelho": "VERMEL
           "en": {"amarelo": "YELLOW", "laranja": "ORANGE", "vermelho": "RED", "verde": "GREEN"},
           "fr": {"amarelo": "JAUNE", "laranja": "ORANGE", "vermelho": "ROUGE", "verde": "VERTE"}}
 CODIGO_META = {"pt": "pt_PT", "en": "en", "fr": "fr"}            # language codes of the approved templates
+# the names of the approved templates (the welcome question since 2/12/2026; ete_boas_vindas_v2 is no longer sent)
+MODELOS = {"alerta": "ete_alerta_cheia_v2", "fim": "ete_fim_alerta_v2", "boas_vindas": "ete_boas_vindas_v2", "pergunta": "ete_boas_vindas_pergunta"}
 
 # The texts below are the WhatsApp templates. If one changes here, the template submitted to Meta must change too.
 TEXTOS_MENSAGEM = {
@@ -73,9 +85,65 @@ TEXTOS_MENSAGEM = {
               "{pessoal}\n\nWe will write to you whenever there is a danger of flooding, and when the danger is over. To stop these messages, use the button below.",
         "fr": "Bonjour, {nome} ! Votre inscription aux alertes du fleuve Incomati pour {lugar} est faite.\n\nCrues dans les 10 prochains jours : {cheia}\nEau du fleuve à Marracuene : {agua}\n"
               "{pessoal}\n\nNous vous écrirons à chaque danger de crue, et quand le danger sera passé. Pour ne plus recevoir ces messages, utilisez le bouton ci-dessous."},
+    # since 2/12/2026 the welcome is this question (header «Bem-vindo(a) ao ETE», buttons Sim / Não); boas_vindas above stays for the record
+    "pergunta": {
+        "pt": "Olá, {nome}! A sua inscrição nos alertas do rio Incomáti para {lugar} está feita.\n\n"
+              "Quer receber as notificações para os próximos dias? Carregue em Sim ou Não, ou responda com uma destas palavras.",
+        "en": "Hello, {nome}! You are signed up for the Incomati River alerts for {lugar}.\n\n"
+              "Would you like to receive the notifications for the coming days? Tap Yes or No, or reply with one of these words.",
+        "fr": "Bonjour, {nome} ! Votre inscription aux alertes du fleuve Incomati pour {lugar} est faite.\n\n"
+              "Souhaitez-vous recevoir les notifications pour les prochains jours ? Touchez Oui ou Non, ou répondez avec l'un de ces mots."},
 }
 PARAMETROS = {"alerta": ["nome", "nivel", "dia", "lugares", "conselho", "linha_cheia", "agua"], "fim": ["nome", "data", "agua"],
-              "boas_vindas": ["nome", "lugar", "cheia", "agua", "pessoal"]}
+              "boas_vindas": ["nome", "lugar", "cheia", "agua", "pessoal"], "pergunta": ["nome", "lugar"]}
+CABECALHO_PERGUNTA = {"pt": "Bem-vindo(a) ao ETE", "en": "Welcome to ETE", "fr": "Bienvenue sur ETE"}
+BOTOES_RESPOSTA = {"pt": ("Sim", "Não"), "en": ("Yes", "No"), "fr": ("Oui", "Non")}
+RESPOSTAS = ("ETE_SIM", "ETE_NAO")                          # what the two buttons send back (the function reads them)
+PERGUNTA_BOTOES = {"pt": "Carregue em Sim ou Não, ou responda com uma destas palavras.", "en": "Tap Yes or No, or reply with one of these words.",
+                   "fr": "Touchez Oui ou Non, ou répondez avec l'un de ces mots."}
+PERGUNTA_A_MAO = {"pt": "Responda SIM ou NÃO.", "en": "Reply YES or NO.", "fr": "Répondez OUI ou NON."}      # sent by hand there are no buttons
+# The replies of the conversation. They are not templates: WhatsApp lets us answer freely for 24 hours after the
+# person writes. {cheia} and {agua} are filled here every morning; {nome}, {lugar}, {pessoal}, {link} and
+# {inscricao} by the function, for each person (texto_conversa below does the same, for the tests and the page).
+TEXTOS_CONVERSA = {
+    "sim": {
+        "pt": "Obrigado, {nome}! A partir de agora recebe as notificações do ETE para {lugar}.\n\nCheias nos próximos 10 dias: {cheia}\n"
+              "Água do rio em Marracuene: {agua}\n{pessoal}\n\nVamos escrever-lhe sempre que houver perigo de cheia, e quando o perigo passar. "
+              "Para deixar de receber, escreva SAIR.\n\nMais detalhes e o mapa: {link}",
+        "en": "Thank you, {nome}! From now on you will receive the ETE notifications for {lugar}.\n\nFloods in the next 10 days: {cheia}\n"
+              "River water at Marracuene: {agua}\n{pessoal}\n\nWe will write to you whenever there is a danger of flooding, and when the danger is over. "
+              "To stop these messages, write STOP.\n\nMore details and the map: {link}",
+        "fr": "Merci, {nome} ! À partir de maintenant, vous recevez les notifications de l'ETE pour {lugar}.\n\nCrues dans les 10 prochains jours : {cheia}\n"
+              "Eau du fleuve à Marracuene : {agua}\n{pessoal}\n\nNous vous écrirons à chaque danger de crue, et quand le danger sera passé. "
+              "Pour ne plus recevoir ces messages, écrivez STOP.\n\nPlus de détails et la carte : {link}"},
+    "nao": {
+        "pt": "Obrigado pela resposta, {nome}. Não vamos enviar notificações. Quando quiser recebê-las, escreva SIM nesta conversa "
+              "ou volte a inscrever-se na plataforma: {inscricao}",
+        "en": "Thank you for your answer, {nome}. We will not send you notifications. Whenever you want them, write YES in this chat "
+              "or sign up again on the platform: {inscricao}",
+        "fr": "Merci pour votre réponse, {nome}. Nous ne vous enverrons pas de notifications. Quand vous le souhaiterez, écrivez OUI dans cette "
+              "conversation ou inscrivez-vous à nouveau sur la plateforme : {inscricao}"},
+    "sair": {
+        "pt": "Pronto, {nome}: deixou de receber as notificações do ETE. Para voltar a recebê-las, escreva SIM nesta conversa.",
+        "en": "Done, {nome}: you will no longer receive the ETE notifications. To receive them again, write YES in this chat.",
+        "fr": "C'est fait, {nome} : vous ne recevrez plus les notifications de l'ETE. Pour les recevoir à nouveau, écrivez OUI dans cette conversation."},
+    "pergunta": {
+        "pt": "Olá, {nome}! Quer receber as notificações do ETE para os próximos dias? Carregue em Sim ou Não.",
+        "en": "Hello, {nome}! Would you like to receive the ETE notifications for the coming days? Tap Yes or No.",
+        "fr": "Bonjour, {nome} ! Souhaitez-vous recevoir les notifications de l'ETE pour les prochains jours ? Touchez Oui ou Non."},
+    "hoje": {
+        "pt": "Olá, {nome}! A situação de hoje para {lugar}:\n\nCheias nos próximos 10 dias: {cheia}\nÁgua do rio em Marracuene: {agua}\n\n"
+              "Para deixar de receber, escreva SAIR.\nMais detalhes e o mapa: {link}",
+        "en": "Hello, {nome}! Today's situation for {lugar}:\n\nFloods in the next 10 days: {cheia}\nRiver water at Marracuene: {agua}\n\n"
+              "To stop these messages, write STOP.\nMore details and the map: {link}",
+        "fr": "Bonjour, {nome} ! La situation d'aujourd'hui pour {lugar} :\n\nCrues dans les 10 prochains jours : {cheia}\nEau du fleuve à Marracuene : {agua}\n\n"
+              "Pour ne plus recevoir ces messages, écrivez STOP.\nPlus de détails et la carte : {link}"},
+    "desconhecido": {
+        "pt": "Olá! Este é o número dos alertas de cheia do ETE (Eyes to Earth) para o rio Incomáti. Para os receber, inscreva-se na plataforma: {inscricao}",
+        "en": "Hello! This is the ETE (Eyes to Earth) flood alert number for the Incomati River. To receive the alerts, sign up on the platform: {inscricao}",
+        "fr": "Bonjour ! Ceci est le numéro des alertes de crue de l'ETE (Eyes to Earth) pour le fleuve Incomati. Pour les recevoir, inscrivez-vous sur la "
+              "plateforme : {inscricao}"},
+}
 # Every message speaks to the person by the full name given at sign-up. For someone who signed up before the name
 # was asked (a template parameter can never be empty):
 SEM_NOME = {"pt": "amigo(a)", "en": "friend", "fr": "ami(e)"}
@@ -278,9 +346,15 @@ def mensagem(tipo: str, pessoa: dict, boletim: dict, lugares: pd.DataFrame, cons
     parameters in order, for the approved template, whose buttons carry the links). With
     `como_no_modelo` the text is the one the approved template shows (buttons instead of links)."""
     lingua = pessoa.get("lingua") if pessoa.get("lingua") in CODIGO_META else "pt"
+    nome = " ".join(str(pessoa.get("nome") or "").split())[:60] or SEM_NOME[lingua]
+    if tipo == "pergunta":                                # the welcome question: only the name and the place
+        valores = {"nome": nome, "lugar": pessoa.get("lugar") or "Marracuene"}
+        texto = TEXTOS_MENSAGEM[tipo][lingua].format(**valores)
+        if not como_no_modelo:
+            texto = texto.replace(PERGUNTA_BOTOES[lingua], PERGUNTA_A_MAO[lingua])
+        return texto, [" ".join(str(valores[p]).split()) for p in PARAMETROS[tipo]]
     link, sair = ligacoes(lingua, pessoa.get("lugar") or "")
     nivel = boletim.get("nivel_maximo_provavel", "verde")
-    nome = " ".join(str(pessoa.get("nome") or "").split())[:60] or SEM_NOME[lingua]
     valores = {"nome": nome, "nivel": NIVEIS[lingua].get(nivel, nivel.upper()), "dia": primeiro_dia(boletim, nivel), "lugar": pessoa.get("lugar") or "Marracuene",
                "data": pd.Timestamp(boletim.get("emitido_utc", datetime.now(timezone.utc))).strftime("%d/%m"),
                "conselho": traduzir(conselhos.get(nivel, ""), lingua), **situacao(boletim, prevista, lingua)}
@@ -334,7 +408,7 @@ class EnvioAPI:
         self.requests, self.base = requests, f"https://graph.facebook.com/{versao}/{phone_id}"
         self.url = self.base + "/messages"
         self.cabecalho = {"Authorization": f"Bearer {token}"}
-        self.modelos = modelos or {"alerta": "ete_alerta_cheia_v2", "fim": "ete_fim_alerta_v2", "boas_vindas": "ete_boas_vindas_v2"}
+        self.modelos = {**MODELOS, **(modelos or {})}
         self.modo = "api"
         self._imagens = {}
 
@@ -351,7 +425,8 @@ class EnvioAPI:
         return self._imagens[chave]
 
     def enviar(self, numero: str, tipo: str, lingua: str, texto: str, parametros: list[str], imagem: bytes | None = None,
-               chave_imagem: str = "", botoes: list[str] | None = None) -> tuple[bool, str]:
+               chave_imagem: str = "", botoes: list[str] | None = None, respostas: list[str] | None = None) -> tuple[bool, str]:
+        """`botoes`: the end of the address of each link button; `respostas`: what each quick-reply button sends back."""
         componentes = []
         imagem_id = self.carregar_imagem(imagem, chave_imagem or lingua) if imagem else None
         if imagem_id:
@@ -359,6 +434,8 @@ class EnvioAPI:
         componentes.append({"type": "body", "parameters": [{"type": "text", "text": p} for p in parametros]})
         for i, sufixo in enumerate(botoes or []):
             componentes.append({"type": "button", "sub_type": "url", "index": str(i), "parameters": [{"type": "text", "text": sufixo}]})
+        for i, carga in enumerate(respostas or []):
+            componentes.append({"type": "button", "sub_type": "quick_reply", "index": str(i), "parameters": [{"type": "payload", "payload": carga}]})
         corpo = {"messaging_product": "whatsapp", "to": numero, "type": "template",
                  "template": {"name": self.modelos[tipo], "language": {"code": CODIGO_META.get(lingua, "pt_PT")}, "components": componentes}}
         try:
@@ -384,7 +461,7 @@ class EnvioAssistido:
         self.pasta, self.linhas, self.modo = pasta, [], "assistido"
 
     def enviar(self, numero: str, tipo: str, lingua: str, texto: str, parametros: list[str], imagem: bytes | None = None,
-               chave_imagem: str = "", botoes: list[str] | None = None) -> tuple[bool, str]:
+               chave_imagem: str = "", botoes: list[str] | None = None, respostas: list[str] | None = None) -> tuple[bool, str]:
         self.linhas.append((numero, tipo, texto, imagem))
         return True, ""
 
@@ -424,19 +501,88 @@ def cartao(boletim: dict, prevista: pd.DataFrame | None, lingua: str) -> bytes |
 
 
 def remetente():
-    token, telefone = os.environ.get("WHATSAPP_TOKEN", ""), os.environ.get("WHATSAPP_PHONE_ID", "")
+    token, telefone = inscricoes.definicao("WHATSAPP_TOKEN"), inscricoes.definicao("WHATSAPP_PHONE_ID")
     if token and telefone:
-        modelos = {"alerta": os.environ.get("ETE_WA_MODELO_ALERTA", "ete_alerta_cheia_v2"), "fim": os.environ.get("ETE_WA_MODELO_FIM", "ete_fim_alerta_v2"),
-                   "boas_vindas": os.environ.get("ETE_WA_MODELO_BOAS_VINDAS", "ete_boas_vindas_v2")}
+        modelos = {tipo: os.environ.get(f"ETE_WA_MODELO_{tipo.upper()}", nome) for tipo, nome in MODELOS.items()}
         return EnvioAPI(token, telefone, os.environ.get("WHATSAPP_API_VERSION", "v21.0"), modelos)
     if os.environ.get("GITHUB_ACTIONS") == "true":
         return None                                       # never write phone numbers on a shared server
     return EnvioAssistido()
 
 
+# ----------------------------------------------------------------------------- the conversation (the replies to SIM / NÃO)
+def conversa_de_hoje(boletim: dict, prevista: pd.DataFrame | None, lugares: pd.DataFrame | None, imagens: dict | None = None) -> dict:
+    """Everything the function supabase/functions/whatsapp needs to answer, in the three languages, with
+    today's situation already written in: no personal data. It goes to the table whatsapp_textos every morning.
+    `imagens`: the id of today's situation card at Meta, per language (the answer to SIM shows it)."""
+    imagens = imagens or {}
+    base = (ligacoes("pt")[0].split("/?")[0] or "").rstrip("/")
+    linguas = {}
+    for lingua in CODIGO_META:
+        agora = situacao(boletim, prevista, lingua)          # without a valid bulletin: "previsão indisponível"
+        textos = {tipo: v[lingua].replace("{cheia}", agora["cheia"]).replace("{agua}", agora["agua"]) for tipo, v in TEXTOS_CONVERSA.items()}
+        linguas[lingua] = {**textos, "botoes": list(BOTOES_RESPOSTA[lingua]), "respostas": list(RESPOSTAS), "rodape": RODAPE[lingua],
+                           "sem_nome": SEM_NOME[lingua], "sem_perfil": SEM_PERFIL[lingua], "imagem_id": imagens.get(lingua) or ""}
+    sitios = {}
+    if lugares is not None and len(lugares):
+        for nome, categoria in zip(lugares["lugar"], lugares["categoria"]):
+            frases = {l: CATEGORIAS_DO_LUGAR[categoria][l].format(lugar=nome) if categoria in CATEGORIAS_DO_LUGAR else "" for l in CODIGO_META}
+            sitios[str(nome)] = {"sufixo": _do_lugar(str(nome)), **frases}
+    dicas = {codigo: {l: SE_HOUVER_ALERTA[l].format(dica=frase[l][:1].lower() + frase[l][1:]) for l in CODIGO_META} for codigo, frase in DICAS.items()}
+    return {"versao": 1, "emitido_utc": str(boletim.get("emitido_utc", "")) if boletim.get("seguro_mostrar") else "", "app_url": base,
+            "linguas": linguas, "lugares": sitios, "dicas": dicas}
+
+
+def texto_conversa(tipo: str, pessoa: dict | None, conversa: dict) -> str:
+    """One reply of the conversation for one person, exactly as the function writes it (same rules, same
+    order: the 2026 sentence of the place, then the advice for the age group or, failing that, the occupation)."""
+    pessoa = pessoa or {}
+    lingua = pessoa.get("lingua") if pessoa.get("lingua") in CODIGO_META else "pt"
+    textos = conversa["linguas"][lingua]
+    lugar = str(pessoa.get("lugar") or "")
+    sitio = conversa["lugares"].get(lugar, {})
+    partes = [sitio[lingua]] if sitio.get(lingua) else []
+    for chave in (pessoa.get("faixa_etaria") or "", pessoa.get("profissao") or ""):
+        if chave in conversa["dicas"]:
+            partes.append(conversa["dicas"][chave][lingua])
+            break
+    valores = {"nome": " ".join(str(pessoa.get("nome") or "").split())[:60] or textos["sem_nome"], "lugar": lugar or "Marracuene",
+               "pessoal": " ".join(partes) or textos["sem_perfil"], "link": f"{conversa['app_url']}/?{sitio.get('sufixo', '')}lang={lingua}",
+               "inscricao": f"{conversa['app_url']}/?p=alertas&lang={lingua}"}
+    texto = textos[tipo]
+    for chave, valor in valores.items():
+        texto = texto.replace("{" + chave + "}", valor)
+    return texto
+
+
+def publicar_conversa(envio, loja, boletim: dict, prevista: pd.DataFrame | None, lugares: pd.DataFrame | None) -> str:
+    """Write today's texts where the function reads them (Supabase only). The situation cards go to Meta
+    once per language (Meta keeps them 30 days) so the answer to SIM can show the card of the day."""
+    if not hasattr(loja, "guardar_textos"):
+        return "sem Supabase"
+    imagens = {}
+    if boletim.get("seguro_mostrar") and hasattr(envio, "carregar_imagem"):
+        for lingua in CODIGO_META:
+            png = cartao(boletim, prevista, lingua)
+            imagens[lingua] = (envio.carregar_imagem(png, f"{lingua}-{boletim.get('emitido_utc', '')}") if png else "") or ""
+    loja.guardar_textos(conversa_de_hoje(boletim, prevista, lugares, imagens))
+    return "publicada"
+
+
+def enviar_pergunta(envio, pessoa: dict) -> tuple[bool, str]:
+    """«Bem-vindo(a) ao ETE» and the question, with the buttons Sim and Não (template ete_boas_vindas_pergunta)."""
+    lingua = pessoa.get("lingua") if pessoa.get("lingua") in CODIGO_META else "pt"
+    texto, parametros = mensagem("pergunta", pessoa, {}, None, {}, como_no_modelo=isinstance(envio, EnvioAPI))
+    return envio.enviar(pessoa["telefone"], "pergunta", lingua, CABECALHO_PERGUNTA[lingua] + "\n\n" + texto, parametros, respostas=list(RESPOSTAS))
+
+
 # ----------------------------------------------------------------------------- the daily run
-def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None, envio=None, boletim: dict | None = None, gravar_estado: bool = True) -> dict:
-    """Decide, write and send. Returns a summary without any phone number."""
+def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None, envio=None, boletim: dict | None = None, gravar_estado: bool = True,
+             publicar: bool = True) -> dict:
+    """Decide, write and send. Returns a summary without any phone number.
+    The alerts go only to the people who answered SIM; whoever signed up and has not had the welcome
+    question yet gets it now; whoever answered NÃO gets nothing. With gravar_estado=False (the dry run)
+    nothing is written: neither the record of the alerts nor the people's rows."""
     import leitor
 
     niveis = niveis or ["laranja", "vermelho"]
@@ -446,7 +592,8 @@ def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None
     lugares = leitor.serie("lugares_por_ordem")
     estado = ler_estado()
     decisao, motivo = decidir(boletim, estado, niveis, lembrar_dias)
-    resumo = {"decisao": decisao or "nada", "motivo": motivo, "enviadas": 0, "falharam": 0, "boas_vindas": 0, "modo": "", "ficheiro": "", "erros": []}
+    resumo = {"decisao": decisao or "nada", "motivo": motivo, "enviadas": 0, "falharam": 0, "boas_vindas": 0, "confirmadas": 0, "por_responder": 0,
+              "modo": "", "ficheiro": "", "conversa": "", "erros": []}
     envio = envio if envio is not None else remetente()
     if envio is None:
         resumo["modo"] = "não configurado"
@@ -454,8 +601,10 @@ def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None
         return resumo
     resumo["modo"] = envio.modo
     loja = loja or inscricoes.loja()
-    pessoas = inscricoes.activas(loja.listar())
-    alerta_em_curso = decisao == "alerta" or (decisao is None and estado.get("activo") and boletim.get("seguro_mostrar"))
+    todas = inscricoes.activas(loja.listar())
+    pessoas = [p for p in todas if inscricoes.confirmacao(p) == "sim"]
+    resumo["confirmadas"] = len(pessoas)
+    resumo["por_responder"] = sum(1 for p in todas if inscricoes.confirmacao(p) == "pendente")
     prevista = prevista_da_cor()
     cartoes = {}                                          # one card per language, drawn once for everybody
 
@@ -464,30 +613,36 @@ def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None
             cartoes[lingua] = cartao(boletim, prevista, lingua)
         return cartoes[lingua]
 
-    for pessoa in pessoas:
-        nova = not pessoa.get("boas_vindas_utc")
-        if nova:                                          # a new person: welcome, plus the alert if one is under way (never an "end" they did not see start)
-            tipos = ["boas_vindas"] + (["alerta"] if alerta_em_curso else [])
-        else:
-            tipos = [decisao] if decisao else []
-        for tipo in tipos:
-            lingua = pessoa.get("lingua") if pessoa.get("lingua") in CODIGO_META else "pt"
-            texto, parametros = mensagem(tipo, pessoa, boletim, lugares, conselhos, prevista)
-            ok, erro = envio.enviar(pessoa["telefone"], tipo, lingua, texto, parametros, imagem=cartao_de(lingua), chave_imagem=f"{lingua}-{boletim.get('emitido_utc', '')}",
-                                    botoes=sufixos(lingua, pessoa.get("lugar") or ""))
-            if tipo == "boas_vindas":
-                resumo["boas_vindas"] += ok
-                if ok:
-                    loja.actualizar(pessoa["id"], {"boas_vindas_utc": inscricoes.agora_utc()})
+    def anotar_erro(erro):
+        if erro and erro not in resumo["erros"]:
+            resumo["erros"].append(erro)
+
+    for pessoa in todas:                                  # the welcome question to whoever has not had it (the app sends it at once when it can)
+        if inscricoes.confirmacao(pessoa) == "pendente" and not pessoa.get("boas_vindas_utc"):
+            ok, erro = enviar_pergunta(envio, pessoa)
+            resumo["boas_vindas"] += ok
+            if ok and gravar_estado:
+                loja.actualizar(pessoa["id"], {"boas_vindas_utc": inscricoes.agora_utc(), "confirmacao": "pendente"})
             else:
-                resumo["enviadas" if ok else "falharam"] += 1
-                if ok:                                    # per-person record: how many alerts and when the last one went out
-                    envios = int(pessoa.get("envios") or 0) + 1
-                    pessoa["envios"] = str(envios)
-                    loja.actualizar(pessoa["id"], {"ultimo_envio_utc": inscricoes.agora_utc(), "envios": str(envios)})
-            if not ok and erro and erro not in resumo["erros"]:
-                resumo["erros"].append(erro)
+                anotar_erro(erro)
+    for pessoa in pessoas if decisao else []:
+        lingua = pessoa.get("lingua") if pessoa.get("lingua") in CODIGO_META else "pt"
+        texto, parametros = mensagem(decisao, pessoa, boletim, lugares, conselhos, prevista)
+        ok, erro = envio.enviar(pessoa["telefone"], decisao, lingua, texto, parametros, imagem=cartao_de(lingua), chave_imagem=f"{lingua}-{boletim.get('emitido_utc', '')}",
+                                botoes=sufixos(lingua, pessoa.get("lugar") or ""))
+        resumo["enviadas" if ok else "falharam"] += 1
+        if ok and gravar_estado:                          # per-person record: how many alerts and when the last one went out
+            envios = int(pessoa.get("envios") or 0) + 1
+            pessoa["envios"] = str(envios)
+            loja.actualizar(pessoa["id"], {"ultimo_envio_utc": inscricoes.agora_utc(), "envios": str(envios)})
+        else:
+            anotar_erro(erro)
     resumo["ficheiro"] = envio.concluir()
+    if publicar:
+        try:
+            resumo["conversa"] = publicar_conversa(envio, loja, boletim, prevista, lugares)
+        except Exception as erro:                         # the alerts went out; the texts of the replies wait for tomorrow
+            resumo["conversa"] = f"erro: {type(erro).__name__}"
 
     # the state only moves on when something went out (if every message failed, try again tomorrow)
     if decisao and gravar_estado and (resumo["enviadas"] or not resumo["falharam"]):
@@ -499,27 +654,26 @@ def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None
     return resumo
 
 
-# ----------------------------------------------------------------------------- the welcome, at once
-def boas_vindas_agora(numero: str, loja=None, envio=None, boletim: dict | None = None) -> tuple[bool, str]:
-    """Send the welcome (with the situation of the next 10 days) to someone who has just signed up.
-    Only through the official API: by hand, or with WhatsApp not configured, the daily run sends it.
-    Returns (sent, reason); never writes the phone number anywhere."""
-    import leitor
-
+# ----------------------------------------------------------------------------- the welcome question, at once
+def pergunta_agora(numero: str, loja=None, envio=None, **_) -> tuple[bool, str]:
+    """Send «Bem-vindo(a) ao ETE» and the question to someone who has just signed up (or came back after
+    answering NÃO). Only through the official API: by hand, or with WhatsApp not configured, the daily run
+    sends it. Returns (sent, reason); never writes the phone number anywhere."""
     envio = envio if envio is not None else remetente()
     if not isinstance(envio, EnvioAPI) and getattr(envio, "modo", "") != "teste":
         return False, "não configurado"
     loja = loja or inscricoes.loja()
     pessoa = next((p for p in inscricoes.activas(loja.listar()) if p["telefone"] == numero), None)
-    if pessoa is None or pessoa.get("boas_vindas_utc"):
-        return False, "já recebeu" if pessoa else "não encontrado"
-    boletim = boletim or leitor.boletim()
-    catalogo = json.loads((DADOS / "catalogo.json").read_text())
-    prevista = prevista_da_cor()
-    lingua = pessoa.get("lingua") if pessoa.get("lingua") in CODIGO_META else "pt"
-    texto, parametros = mensagem("boas_vindas", pessoa, boletim, leitor.serie("lugares_por_ordem"), catalogo.get("conselhos", {}), prevista)
-    ok, erro = envio.enviar(numero, "boas_vindas", lingua, texto, parametros, imagem=cartao(boletim, prevista, lingua),
-                            chave_imagem=f"{lingua}-{boletim.get('emitido_utc', '')}", botoes=sufixos(lingua, pessoa.get("lugar") or ""))
+    if pessoa is None:
+        return False, "não encontrado"
+    if inscricoes.confirmacao(pessoa) == "sim":
+        return False, "já confirmou"
+    if pessoa.get("boas_vindas_utc"):
+        return False, "já recebeu"
+    ok, erro = enviar_pergunta(envio, pessoa)
     if ok:
-        loja.actualizar(pessoa["id"], {"boas_vindas_utc": inscricoes.agora_utc()})
+        loja.actualizar(pessoa["id"], {"boas_vindas_utc": inscricoes.agora_utc(), "confirmacao": "pendente"})
     return ok, erro
+
+
+boas_vindas_agora = pergunta_agora                         # the name used before 2/12/2026

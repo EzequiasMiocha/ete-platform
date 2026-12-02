@@ -12,12 +12,20 @@ Uma só tabela, `subscritores`, com estas colunas:
   profissao        agricultor, pescador, comerciante, ... (ver OPCOES) ou vazio
   consentimento    quando a pessoa marcou "Aceito"
   estado           activa ou removido
-  boas_vindas_utc  quando recebeu a mensagem de boas-vindas (vazio = ainda não)
+  boas_vindas_utc  quando recebeu a mensagem de boas-vindas com a pergunta (vazio = ainda não)
   removido_utc     quando pediu para sair
   ultimo_envio_utc quando recebeu o último alerta (ou fim de alerta)
   envios           quantos alertas (e fins de alerta) já recebeu
+  confirmacao      a resposta à pergunta das boas-vindas: pendente, sim ou nao (desde 2/12/2026)
+  resposta_utc     quando respondeu
+  ultima_mensagem_id  a última mensagem da pessoa já tratada (o WhatsApp pode entregar a mesma duas vezes)
 Sexo, idade e profissão são opcionais: servem para conhecer quem está a ser avisado e para juntar
 um conselho próprio à mensagem (por exemplo, às pessoas com 60 anos ou mais).
+
+A conversa no WhatsApp (desde 2/12/2026): quem se inscreve recebe «Bem-vindo(a) ao ETE» e a pergunta
+«Quer receber as notificações para os próximos dias?», com os botões Sim e Não. As respostas chegam à
+função supabase/functions/whatsapp, que muda `confirmacao`. Só quem respondeu SIM recebe os alertas.
+Quem respondeu NÃO não recebe nada até voltar a escrever ou a inscrever-se na plataforma.
 
 Onde fica (escolhido pela definição ETE_SUBSCRITORES, no ficheiro .env ou nos segredos do Streamlit):
   "sqlite"    (por defeito) base de dados no computador: data/private/subscritores.db
@@ -43,7 +51,9 @@ from pathlib import Path
 
 TABELA = "subscritores"
 CAMPOS = ["id", "criado_utc", "nome", "telefone", "lugar", "lingua", "sexo", "faixa_etaria", "profissao", "consentimento", "estado",
-          "boas_vindas_utc", "removido_utc", "ultimo_envio_utc", "envios"]
+          "boas_vindas_utc", "removido_utc", "ultimo_envio_utc", "envios", "confirmacao", "resposta_utc", "ultima_mensagem_id"]
+# columns added on 2/12/2026: a Supabase table made before then may not have them yet (docs/subscritores.sql, version 3)
+NOVAS = ["confirmacao", "resposta_utc", "ultima_mensagem_id"]
 # answers offered in the form: code stored in the database -> words shown (in Portuguese; translated on screen)
 OPCOES = {
     "sexo": {"mulher": "Mulher", "homem": "Homem"},
@@ -184,13 +194,28 @@ class BaseSupabase:
         resposta.raise_for_status()
         return [{c: (linha.get(c) or "") for c in CAMPOS} for linha in resposta.json()]
 
+    def _enviar(self, metodo, endereco: str, dados):
+        """POST or PATCH. If the table does not have the columns of 2/12/2026 yet, the sign-up is still saved
+        without them (the answers to the welcome question then wait for docs/subscritores.sql, version 3)."""
+        cabecalhos = {**self.cabecalhos, "Prefer": "return=minimal"}
+        resposta = metodo(endereco, headers=cabecalhos, json=dados, timeout=30)
+        if getattr(resposta, "status_code", 200) == 400 and "PGRST204" in getattr(resposta, "text", ""):
+            tirar = lambda d: {c: v for c, v in d.items() if c not in NOVAS}
+            resposta = metodo(endereco, headers=cabecalhos, json=[tirar(d) for d in dados] if isinstance(dados, list) else tirar(dados), timeout=30)
+        resposta.raise_for_status()
+
     def adicionar(self, registo: dict) -> None:
-        self.sessao.post(self._endereco(), headers={**self.cabecalhos, "Prefer": "return=minimal"},
-                         json=[{c: registo.get(c, "") for c in CAMPOS}], timeout=30).raise_for_status()
+        self._enviar(self.sessao.post, self._endereco(), [{c: registo.get(c, "") for c in CAMPOS}])
 
     def actualizar(self, identificador: str, alteracoes: dict) -> None:
         dados = {c: v for c, v in alteracoes.items() if c in CAMPOS and c != "id"}
-        self.sessao.patch(self._endereco(f"?id=eq.{identificador}"), headers={**self.cabecalhos, "Prefer": "return=minimal"}, json=dados, timeout=30).raise_for_status()
+        self._enviar(self.sessao.patch, self._endereco(f"?id=eq.{identificador}"), dados)
+
+    def guardar_textos(self, dados: dict, identificador: str = "hoje") -> None:
+        """Today's texts of the WhatsApp conversation, for the function that answers the replies
+        (table whatsapp_textos: no personal data, only the words and today's situation)."""
+        self.sessao.post(f"{self.url}/rest/v1/whatsapp_textos?on_conflict=id", headers={**self.cabecalhos, "Prefer": "resolution=merge-duplicates,return=minimal"},
+                         json=[{"id": identificador, "actualizado_utc": agora_utc(), "dados": dados}], timeout=30).raise_for_status()
 
 
 def escolha() -> str:
@@ -214,10 +239,26 @@ def activas(registos: list[dict]) -> list[dict]:
     return [r for r in registos if r.get("estado") == "activa"]
 
 
+def confirmacao(registo: dict) -> str:
+    """The answer to the welcome question: 'sim', 'nao' or 'pendente' (not answered yet).
+    Before 2/12/2026 there was no question: whoever already had the old welcome counts as 'sim'."""
+    valor = str(registo.get("confirmacao") or "")
+    if valor in ("sim", "nao", "pendente"):
+        return valor
+    return "sim" if registo.get("boas_vindas_utc") else "pendente"
+
+
+def confirmadas(registos: list[dict]) -> list[dict]:
+    """The people who receive the alerts: signed up and answered SIM."""
+    return [r for r in activas(registos) if confirmacao(r) == "sim"]
+
+
 def inscrever(telefone: str, lugar: str, lingua: str, nome: str = "", consentimento: bool = False, destino=None,
               sexo: str = "", faixa_etaria: str = "", profissao: str = "") -> tuple[str, str]:
     """Add a person. Returns (result, phone shown back): result is 'ok', 'ja_inscrito', 'actualizado',
-    'numero_invalido' or 'sem_consentimento'. Sex, age group and occupation are optional codes from OPCOES."""
+    'pergunta_de_novo', 'numero_invalido' or 'sem_consentimento'. Sex, age group and occupation are optional
+    codes from OPCOES. A new person (or someone who had answered NÃO, or never answered, and signs up
+    again) gets the welcome question: 'pendente', with the welcome still to send."""
     if not consentimento:
         return "sem_consentimento", ""
     numero = normalizar_telefone(telefone)
@@ -230,13 +271,16 @@ def inscrever(telefone: str, lugar: str, lingua: str, nome: str = "", consentime
     if existente:
         novo = {"lugar": lugar, "lingua": lingua, **{k: v for k, v in perfil.items() if v}, **({"nome": nome.strip()[:60]} if nome.strip() else {})}
         mudancas = {k: v for k, v in novo.items() if existente.get(k, "") != v}
+        if confirmacao(existente) != "sim":               # came back to the platform: ask again
+            destino.actualizar(existente["id"], {**mudancas, "confirmacao": "pendente", "boas_vindas_utc": "", "consentimento": agora_utc()})
+            return "pergunta_de_novo", mostrar_telefone(numero)
         if mudancas:
             destino.actualizar(existente["id"], mudancas)
             return "actualizado", mostrar_telefone(numero)
         return "ja_inscrito", mostrar_telefone(numero)
     destino.adicionar({"id": uuid.uuid4().hex[:12], "criado_utc": agora_utc(), "nome": nome.strip()[:60], "telefone": numero, "lugar": lugar,
                        "lingua": lingua, **perfil, "consentimento": agora_utc(), "estado": "activa", "boas_vindas_utc": "", "removido_utc": "",
-                       "ultimo_envio_utc": "", "envios": "0"})
+                       "ultimo_envio_utc": "", "envios": "0", "confirmacao": "pendente", "resposta_utc": "", "ultima_mensagem_id": ""})
     return "ok", mostrar_telefone(numero)
 
 

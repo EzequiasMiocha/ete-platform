@@ -119,7 +119,9 @@ else:
         import send_whatsapp_alerts
 
         sent = send_whatsapp_alerts.correr()
-        detail = f"{sent['motivo']}; enviadas {sent['enviadas']}, boas-vindas {sent['boas_vindas']}" + (f", falharam {sent['falharam']}" if sent["falharam"] else "")
+        detail = (f"{sent['motivo']}; enviadas {sent['enviadas']}, perguntas de boas-vindas {sent['boas_vindas']}, disseram SIM {sent.get('confirmadas', 0)}, "
+                  f"por responder {sent.get('por_responder', 0)}" + (f", falharam {sent['falharam']}" if sent["falharam"] else "")
+                  + (f", textos da conversa: {sent['conversa']}" if sent.get("conversa") else ""))
         record("whatsapp", sent["decisao"] if sent["modo"] != "não configurado" else "não configurado", detail, started)
     except Exception as err:
         record("whatsapp", "erro", f"{type(err).__name__}: {err}", started)

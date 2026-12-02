@@ -1,0 +1,41 @@
+# Assistente para ligar o WhatsApp: verifica cada peça (Supabase, número, modelos, webhook, função) e diz o que falta.
+# Actions > Ligar o WhatsApp > Run workflow, e escolher o que fazer. Usa os segredos do repositório: nada vai para o computador.
+name: Ligar o WhatsApp
+
+on:
+  workflow_dispatch:
+    inputs:
+      accao:
+        description: "O que fazer (verificar não muda nada)"
+        type: choice
+        options: [verificar, tudo, criar-modelos, subscrever, publicar-textos]
+        default: verificar
+
+permissions:
+  contents: read
+
+jobs:
+  ligar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Instalar
+        run: pip install -r requirements.txt
+      - name: Ligar o WhatsApp
+        env:
+          ACCAO: ${{ inputs.accao }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
+          WHATSAPP_WABA_ID: ${{ secrets.WHATSAPP_WABA_ID }}
+          WHATSAPP_APP_ID: ${{ secrets.WHATSAPP_APP_ID }}
+          WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          ETE_SUBSCRITORES: supabase
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          if [ "$ACCAO" = "verificar" ]; then python scripts/ligar_whatsapp.py; else python scripts/ligar_whatsapp.py "--$ACCAO"; fi

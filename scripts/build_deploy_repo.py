@@ -11,7 +11,9 @@ para quem o quiser compreender:
   notebooks/, reports/, workshops/   os notebooks de investigação, as figuras e tabelas, os dois workshops
   documentation/, guias/             a documentação em inglês e os guias em português (docs/ do projecto)
   data/                só os dados pequenos de que o boletim precisa ou que descrevem o resto
-  .github/workflows/   o boletim corre todos os dias nos servidores do GitHub (grátis), e os testes a cada alteração
+  supabase/            a função que responde às pessoas no WhatsApp (SIM / NÃO), publicada no Supabase
+  .github/workflows/   o boletim corre todos os dias nos servidores do GitHub (grátis), os testes a cada alteração,
+                       a publicação da função do WhatsApp e o assistente «Ligar o WhatsApp»
 
 O que NÃO vai: os 43 GB de imagens de satélite e dados pesados, credenciais, os inscritos (data/private), a lista de
 participantes dos workshops, o ambiente jupyter_env, os zips de distribuicao/ e os planos de plano/ (têm os contactos de
@@ -58,6 +60,7 @@ SOURCE_WINS = [                       # (path in the project, path in the reposi
     ("plataforma/pesquisa.py", "plataforma/pesquisa.py"), ("plataforma/curiosidades.py", "plataforma/curiosidades.py"),
     ("plataforma/contas.py", "plataforma/contas.py"), ("plataforma/testar_contas.py", "plataforma/testar_contas.py"), ("docs/contas.sql", "docs/contas.sql"),
     ("scripts/ver_subscritores.py", "scripts/ver_subscritores.py"), ("docs/subscritores.sql", "docs/subscritores.sql"),
+    ("supabase", "supabase"),                       # the function that answers SIM / NÃO on WhatsApp (published by whatsapp_funcao.yml)
     ("plataforma/dados/mapas", "plataforma/dados/mapas"), ("plataforma/dados/vetores", "plataforma/dados/vetores"), ("plataforma/dados/exposicao", "plataforma/dados/exposicao"),
     ("plataforma/dados/qualidade", "plataforma/dados/qualidade"), ("plataforma/dados/sobre", "plataforma/dados/sobre"), ("plataforma/dados/modelos", "plataforma/dados/modelos"),
     ("plataforma/dados/imagens", "plataforma/dados/imagens"), ("plataforma/dados/lugares", "plataforma/dados/lugares"),
@@ -161,8 +164,8 @@ app_packages = ["streamlit", "folium", "streamlit-folium", "pandas", "requests",
 (TARGET / ".gitignore").write_text("__pycache__/\n*.pyc\n.env\n.venv/\n.ipynb_checkpoints/\n.streamlit/secrets.toml\n# telefones das pessoas inscritas nos alertas: nunca no repositório\ndata/private/\n"
                                    "# ambiente Python local do Workshop 2, zips de distribuição, lista de participantes\njupyter_env/\n*.zip\nparticipantes.csv\n")
 (TARGET / ".env.example").write_text("# Só é preciso para actualizar as imagens de cor da água (Earth Engine). O boletim diário não usa.\nEE_PROJECT=\n"
-                                     "# Alertas no WhatsApp (ver ALERTAS_WHATSAPP.md)\nWHATSAPP_TOKEN=\nWHATSAPP_PHONE_ID=\n"
-                                     "ETE_SUBSCRITORES=sqlite\nSUPABASE_URL=\nSUPABASE_SERVICE_KEY=\n")
+                                     "# Alertas no WhatsApp (ver guias/alertas_whatsapp.md)\nWHATSAPP_TOKEN=\nWHATSAPP_PHONE_ID=\nWHATSAPP_WABA_ID=\nWHATSAPP_APP_ID=\n"
+                                     "WHATSAPP_VERIFY_TOKEN=\nMETA_APP_SECRET=\nETE_SUBSCRITORES=sqlite\nSUPABASE_URL=\nSUPABASE_SERVICE_KEY=\n")
 python = f"{sys.version_info.major}.{sys.version_info.minor}"
 
 (TARGET / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
@@ -258,6 +261,107 @@ jobs:
         run: python testar_alertas.py
       - name: Mensagem de alerta de ponta a ponta
         run: python scripts/test_alert_end_to_end.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Função das respostas do WhatsApp (Deno)
+        run: |
+          deno check supabase/functions/whatsapp/index.ts
+          deno test supabase/functions/whatsapp/
+          python scripts/testar_webhook_whatsapp.py
+""")
+(TARGET / ".github" / "workflows" / "whatsapp_funcao.yml").write_text("""\
+# Publica no Supabase a função que responde às pessoas no WhatsApp (SIM / NÃO), com os segredos dela.
+# Corre sozinho quando a função muda, ou à mão: Actions > Função das respostas do WhatsApp > Run workflow.
+# Precisa dos segredos SUPABASE_ACCESS_TOKEN (supabase.com > Account > Access Tokens) e SUPABASE_URL; sem eles, não faz nada.
+name: Função das respostas do WhatsApp
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/functions/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatsapp-funcao
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+    steps:
+      - name: Ainda sem Supabase
+        if: env.SUPABASE_ACCESS_TOKEN == '' || env.SUPABASE_URL == ''
+        run: echo "Faltam os segredos SUPABASE_ACCESS_TOKEN e SUPABASE_URL. A função não foi publicada (ver guias/alertas_whatsapp.md)."
+      - uses: actions/checkout@v4
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_URL != ''
+      - uses: supabase/setup-cli@v1
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_URL != ''
+        with:
+          version: latest
+      - name: Publicar a função e os segredos dela
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_URL != ''
+        env:
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
+          WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+        run: |
+          REF=$(printf '%s' "$SUPABASE_URL" | sed -E 's#^https?://([^.]+)\\..*#\\1#')
+          supabase secrets set --project-ref "$REF" WHATSAPP_TOKEN="$WHATSAPP_TOKEN" WHATSAPP_PHONE_ID="$WHATSAPP_PHONE_ID" \\
+            WHATSAPP_VERIFY_TOKEN="$WHATSAPP_VERIFY_TOKEN" META_APP_SECRET="$META_APP_SECRET"
+          supabase functions deploy whatsapp --project-ref "$REF" --no-verify-jwt
+          echo "Endereço para o webhook da Meta (Callback URL): https://$REF.supabase.co/functions/v1/whatsapp"
+""")
+(TARGET / ".github" / "workflows" / "whatsapp_ligar.yml").write_text(f"""\
+# Assistente para ligar o WhatsApp: verifica cada peça (Supabase, número, modelos, webhook, função) e diz o que falta.
+# Actions > Ligar o WhatsApp > Run workflow, e escolher o que fazer. Usa os segredos do repositório: nada vai para o computador.
+name: Ligar o WhatsApp
+
+on:
+  workflow_dispatch:
+    inputs:
+      accao:
+        description: "O que fazer (verificar não muda nada)"
+        type: choice
+        options: [verificar, tudo, criar-modelos, subscrever, publicar-textos]
+        default: verificar
+
+permissions:
+  contents: read
+
+jobs:
+  ligar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "{python}"
+          cache: pip
+      - name: Instalar
+        run: pip install -r requirements.txt
+      - name: Ligar o WhatsApp
+        env:
+          ACCAO: ${{{{ inputs.accao }}}}
+          WHATSAPP_TOKEN: ${{{{ secrets.WHATSAPP_TOKEN }}}}
+          WHATSAPP_PHONE_ID: ${{{{ secrets.WHATSAPP_PHONE_ID }}}}
+          WHATSAPP_WABA_ID: ${{{{ secrets.WHATSAPP_WABA_ID }}}}
+          WHATSAPP_APP_ID: ${{{{ secrets.WHATSAPP_APP_ID }}}}
+          WHATSAPP_VERIFY_TOKEN: ${{{{ secrets.WHATSAPP_VERIFY_TOKEN }}}}
+          ETE_SUBSCRITORES: supabase
+          SUPABASE_URL: ${{{{ secrets.SUPABASE_URL }}}}
+          SUPABASE_SERVICE_KEY: ${{{{ secrets.SUPABASE_SERVICE_KEY }}}}
+        run: |
+          if [ "$ACCAO" = "verificar" ]; then python scripts/ligar_whatsapp.py; else python scripts/ligar_whatsapp.py "--$ACCAO"; fi
 """)
 (TARGET / ".github" / "workflows" / "manter_acordada.yml").write_text(f"""\
 # Mantém a plataforma acordada. O Streamlit gratuito adormece as aplicações que passam 12 horas sem visitas,

@@ -5,9 +5,12 @@
 Simula uma cheia do princípio ao fim (verde, laranja, laranja no dia seguinte, lembrete, vermelho,
 verde) com inscritos de teste, e verifica: quem recebe o quê e quando; que cada alerta diz pelo
 menos dois lugares, com o lugar da pessoa primeiro quando está em risco; que nada sai com um
-boletim antigo; que nenhum número de telefone fica no registo dos envios; e a versão 2: a boas-vindas
+boletim antigo; que nenhum número de telefone fica no registo dos envios; a versão 2: as mensagens
 com a situação dos próximos 10 dias (cheias e cor da água, dia a dia) e um conselho pessoal, o cartão
-de situação, o pedido exacto à API da Meta (imagem, texto, dois botões) e a boas-vindas imediata.
+de situação e o pedido exacto à API da Meta (imagem, texto, dois botões); e a conversa de 2/12/2026:
+a pergunta das boas-vindas com os botões Sim e Não, só quem disse SIM recebe alertas, os textos das
+respostas para a função do Supabase (supabase/functions/whatsapp, testada à parte por
+scripts/testar_webhook_whatsapp.py) e os limites do WhatsApp.
 """
 
 import json
@@ -36,9 +39,9 @@ class Gravador:
     def __init__(self):
         self.enviadas = []
 
-    def enviar(self, numero, tipo, lingua, texto, parametros, imagem=None, chave_imagem="", botoes=None):
+    def enviar(self, numero, tipo, lingua, texto, parametros, imagem=None, chave_imagem="", botoes=None, respostas=None):
         self.enviadas.append((numero, tipo, lingua, texto, parametros))
-        self.extras = getattr(self, "extras", []) + [(imagem, botoes)]
+        self.extras = getattr(self, "extras", []) + [(imagem, botoes, respostas)]
         return True, ""
 
     def concluir(self):
@@ -56,12 +59,29 @@ loja = I.BaseSQLite(pasta / "subscritores.db")
 check("inscrever sem consentimento é recusado", I.inscrever("84 123 4567", "Machubo", "pt", consentimento=False, destino=loja)[0] == "sem_consentimento")
 check("inscrever número errado é recusado", I.inscrever("123", "Machubo", "pt", consentimento=True, destino=loja)[0] == "numero_invalido")
 check("inscrever", I.inscrever("84 123 4567", "Machubo", "pt", "Ana", True, destino=loja)[0] == "ok")
-check("o mesmo número outra vez não duplica", I.inscrever("+258841234567", "Machubo", "pt", consentimento=True, destino=loja)[0] == "ja_inscrito" and len(loja.listar()) == 1)
-check("mudar de lugar actualiza", I.inscrever("841234567", "Mecaline", "en", consentimento=True, destino=loja)[0] == "actualizado" and loja.listar()[0]["lugar"] == "Mecaline")
+check("quem se inscreve fica à espera da resposta (pendente), com as boas-vindas por enviar",
+      loja.listar()[0]["confirmacao"] == "pendente" and loja.listar()[0]["boas_vindas_utc"] == "" and I.confirmadas(loja.listar()) == [])
+check("o mesmo número outra vez não duplica (e volta a ter a pergunta)", I.inscrever("+258841234567", "Machubo", "pt", consentimento=True, destino=loja)[0] == "pergunta_de_novo"
+      and len(loja.listar()) == 1)
+check("mudar de lugar actualiza", I.inscrever("841234567", "Mecaline", "en", consentimento=True, destino=loja)[0] == "pergunta_de_novo" and loja.listar()[0]["lugar"] == "Mecaline")
 I.inscrever("85 765 4321", "", "fr", consentimento=True, destino=loja)
 I.inscrever("86 000 1111", "Pateque", "pt", consentimento=True, destino=loja)
 check("sair", I.cancelar("86 000 1111", destino=loja) == "ok" and len(I.activas(loja.listar())) == 2)
 check("sair com número desconhecido", I.cancelar("87 999 9999", destino=loja) == "nao_encontrado")
+
+# the answer to the welcome question
+check("regra da confirmação: inscrição antiga com boas-vindas conta como SIM, sem boas-vindas fica pendente",
+      I.confirmacao({"confirmacao": "", "boas_vindas_utc": "2026-11-20"}) == "sim" and I.confirmacao({"confirmacao": "", "boas_vindas_utc": ""}) == "pendente"
+      and I.confirmacao({"confirmacao": "nao", "boas_vindas_utc": "x"}) == "nao")
+base_respostas = I.BaseSQLite(pasta / "respostas.db")
+I.inscrever("84 321 0000", "Machubo", "pt", "Rui Mondlane", True, destino=base_respostas)
+rui = base_respostas.listar()[0]
+base_respostas.actualizar(rui["id"], {"confirmacao": "sim", "boas_vindas_utc": "2026-12-01T08:00:00+00:00"})
+check("quem disse SIM e se inscreve outra vez: já está inscrito (sem nova pergunta)", I.inscrever("843210000", "Machubo", "pt", consentimento=True, destino=base_respostas)[0] == "ja_inscrito")
+base_respostas.actualizar(rui["id"], {"confirmacao": "nao"})
+resultado = I.inscrever("843210000", "Machubo", "pt", consentimento=True, destino=base_respostas)[0]
+rui = base_respostas.listar()[0]
+check("quem disse NÃO e volta à plataforma: a pergunta outra vez", resultado == "pergunta_de_novo" and rui["confirmacao"] == "pendente" and rui["boas_vindas_utc"] == "", resultado)
 
 
 
@@ -102,7 +122,7 @@ class SupabaseFalso:
 falso = SupabaseFalso()
 nuvem = I.BaseSupabase("https://exemplo.supabase.co", "chave-de-teste", sessao=falso)
 check("Supabase: inscrever", I.inscrever("84 222 3333", "Machubo", "pt", consentimento=True, destino=nuvem)[0] == "ok")
-check("Supabase: o mesmo número não duplica", I.inscrever("842223333", "Machubo", "pt", consentimento=True, destino=nuvem)[0] == "ja_inscrito" and len(falso.linhas) == 1)
+check("Supabase: o mesmo número não duplica", I.inscrever("842223333", "Machubo", "pt", consentimento=True, destino=nuvem)[0] == "pergunta_de_novo" and len(falso.linhas) == 1)
 check("Supabase: sair", I.cancelar("84 222 3333", destino=nuvem) == "ok" and falso.linhas[0]["estado"] == "removido")
 check("Supabase: usa a tabela subscritores e a chave em cada pedido",
       all("/rest/v1/subscritores" in url and h["apikey"] == "chave-de-teste" for _, url, h in falso.pedidos))
@@ -128,15 +148,34 @@ def correr(nivel: str, valido: bool = True, dias_depois: float = 0):
     return resumo, gravador.enviadas
 
 
+def responder(telefone: str, resposta: str, destino=None):
+    """What the function supabase/functions/whatsapp does when the person answers."""
+    destino = destino or loja
+    for p in I.activas(destino.listar()):
+        if p["telefone"] == telefone:
+            destino.actualizar(p["id"], {"confirmacao": resposta, "resposta_utc": I.agora_utc()})
+
+
 resumo, enviadas = correr("verde")
-check("verde: só boas-vindas aos novos", [t for _, t, *_ in enviadas] == ["boas_vindas", "boas_vindas"], str([t for _, t, *_ in enviadas]))
-check("boas-vindas na língua de cada um", {l for _, _, l, *_ in enviadas} == {"en", "fr"})
+check("verde: a pergunta das boas-vindas aos novos", [t for _, t, *_ in enviadas] == ["pergunta", "pergunta"], str([t for _, t, *_ in enviadas]))
+check("a pergunta na língua de cada um", {l for _, _, l, *_ in enviadas} == {"en", "fr"})
+check("a pergunta diz «Bem-vindo(a) ao ETE» e pede SIM ou NÃO (à mão não há botões)", all(t.startswith(A.CABECALHO_PERGUNTA[l]) and A.PERGUNTA_A_MAO[l] in t
+                                                                                        for _, _, l, t, _ in enviadas), enviadas[0][3])
 resumo, enviadas = correr("verde")
-check("verde no dia seguinte: nada", enviadas == [])
+check("verde no dia seguinte: nada (a pergunta não se repete)", enviadas == [])
+resumo, enviadas = correr("laranja")
+check("laranja antes de alguém responder: nenhum alerta", [t for _, t, *_ in enviadas] == [] and resumo["por_responder"] == 2 and resumo["confirmadas"] == 0, str(resumo))
+A.ESTADO.unlink(missing_ok=True)                              # start the flood again, now with the answers
+responder("258841234567", "sim")
+responder("258857654321", "sim")
+I.inscrever("84 444 5555", "Machubo", "pt", "Diz Não", True, destino=loja)
+correr("verde")
+responder("258844445555", "nao")
 resumo, enviadas = correr("laranja", valido=False)
 check("laranja com boletim antigo: nada", enviadas == [] and resumo["decisao"] == "nada")
 resumo, enviadas = correr("laranja")
-check("laranja: alerta a todos", [t for _, t, *_ in enviadas] == ["alerta", "alerta"], resumo["motivo"])
+check("laranja: alerta a todos os que disseram SIM (e não a quem disse NÃO)", [t for _, t, *_ in enviadas] == ["alerta", "alerta"]
+      and "258844445555" not in [n for n, *_ in enviadas], resumo["motivo"])
 texto_en = next(texto for _, _, l, texto, _ in enviadas if l == "en")
 # Mecaline floods only in a large flood: at orange it is not named; at red it comes first, marked as the person's place
 linha_dos_lugares = next((l for l in texto_en.splitlines() if l.startswith("Places that may flood")), "")     # the link at the end opens the person's own place
@@ -163,10 +202,11 @@ envios_antes = {p["id"]: int(p["envios"] or 0) for p in loja.listar()}
 resumo, enviadas = correr("laranja")
 check("laranja no dia seguinte: sem repetir", enviadas == [], resumo["motivo"])
 check("cada pessoa tem o número de alertas recebidos e a data do último",
-      all(int(p["envios"]) >= 1 and p["ultimo_envio_utc"] for p in I.activas(loja.listar())), str([(p["envios"], p["ultimo_envio_utc"][:10]) for p in loja.listar()]))
+      all(int(p["envios"]) >= 1 and p["ultimo_envio_utc"] for p in I.confirmadas(loja.listar())), str([(p["envios"], p["ultimo_envio_utc"][:10]) for p in loja.listar()]))
 I.inscrever("82 555 0000", "Machubo", "pt", consentimento=True, destino=loja)
 resumo, enviadas = correr("laranja")
-check("quem se inscreve durante o alerta recebe boas-vindas e o alerta", [t for _, t, *_ in enviadas] == ["boas_vindas", "alerta"], str([t for _, t, *_ in enviadas]))
+check("quem se inscreve durante o alerta recebe a pergunta (o alerta só depois de dizer SIM)", [t for _, t, *_ in enviadas] == ["pergunta"], str([t for _, t, *_ in enviadas]))
+responder("258825550000", "sim")
 resumo, enviadas = correr("laranja", dias_depois=2.1)
 check("laranja passados 2 dias: lembrete", len(enviadas) == 3 and resumo["motivo"].startswith("lembrete"), resumo["motivo"])
 resumo, enviadas = correr("vermelho")
@@ -232,25 +272,130 @@ meta = MetaFalsa()
 api = A.EnvioAPI("token-de-teste", "123456")
 api.requests = meta
 loja_nova = I.BaseSQLite(pasta / "agora.db")
-I.inscrever("84 999 1234", "Machubo", "pt", consentimento=True, destino=loja_nova, profissao="pescador")
-ok, erro = A.boas_vindas_agora("258849991234", loja=loja_nova, envio=api, boletim=verde)
+I.inscrever("84 999 1234", "Machubo", "pt", "Ana Cossa", consentimento=True, destino=loja_nova, profissao="pescador")
+ok, erro = A.pergunta_agora("258849991234", loja=loja_nova, envio=api)
 mensagens = [j for url, j, _ in meta.pedidos if url.endswith("/messages")]
-check("boas-vindas imediata: sai logo pela API", ok and len(mensagens) == 1, erro)
+check("boas-vindas imediata: a pergunta sai logo pela API", ok and len(mensagens) == 1, erro)
 if mensagens:
     modelo = mensagens[0]["template"]
-    tipos = [c["type"] for c in modelo["components"]]
-    check("pela API: modelo v2 com a imagem no topo, o texto e os dois botões", modelo["name"] == "ete_boas_vindas_v2" and tipos == ["header", "body", "button", "button"], str(tipos))
-    check("pela API: a imagem foi carregada uma vez e usada pelo id", sum(1 for _, _, f in meta.pedidos if f) == 1
-          and modelo["components"][0]["parameters"][0]["image"]["id"] == "IMAGEM-123")
-    check("pela API: os botões levam à página do lugar da pessoa e à página para sair", [c["parameters"][0]["text"] for c in modelo["components"][2:]]
-          == ["?p=zona&lugar=Machubo&lang=pt", "?p=alertas&lang=pt"])
+    componentes = modelo["components"]
+    check("pela API: modelo ete_boas_vindas_pergunta, em pt_PT, com o texto e os dois botões de resposta",
+          modelo["name"] == "ete_boas_vindas_pergunta" and modelo["language"]["code"] == "pt_PT" and [c["type"] for c in componentes] == ["body", "button", "button"],
+          str(componentes))
+    check("pela API: o texto leva o nome e o lugar", [p["text"] for p in componentes[0]["parameters"]] == ["Ana Cossa", "Machubo"], str(componentes[0]))
+    check("pela API: o botão Sim manda ETE_SIM e o botão Não manda ETE_NAO",
+          [(c["sub_type"], c["index"], c["parameters"][0]) for c in componentes[1:]] == [("quick_reply", "0", {"type": "payload", "payload": "ETE_SIM"}),
+                                                                                       ("quick_reply", "1", {"type": "payload", "payload": "ETE_NAO"})], str(componentes[1:]))
+    check("pela API: a pergunta não carrega imagem nenhuma", not any(f for _, _, f in meta.pedidos))
 check("sem lugar escolhido, o botão leva à primeira página", A.sufixos("pt") == ["?p=inicio&lang=pt", "?p=alertas&lang=pt"])
 check("um lugar com espaços e acentos fica bem escrito no endereço", A.sufixos("fr", "São Francisco Xavier")[0] == "?p=zona&lugar=S%C3%A3o%20Francisco%20Xavier&lang=fr")
-check("boas-vindas imediata: fica registada e não se repete", A.boas_vindas_agora("258849991234", loja=loja_nova, envio=api, boletim=verde) == (False, "já recebeu"))
-resumo, enviadas = None, None
+check("a pergunta fica registada e não se repete", A.pergunta_agora("258849991234", loja=loja_nova, envio=api) == (False, "já recebeu")
+      and loja_nova.listar()[0]["boas_vindas_utc"] and loja_nova.listar()[0]["confirmacao"] == "pendente")
 gravador = Gravador()
 A.executar(loja=loja_nova, envio=gravador, boletim=verde, gravar_estado=False)
-check("a corrida diária não repete a boas-vindas de quem já a recebeu", gravador.enviadas == [])
+check("a corrida diária não repete a pergunta a quem já a recebeu", gravador.enviadas == [])
+responder("258849991234", "nao", loja_nova)
+check("quem disse NÃO não recebe a pergunta sozinho", A.pergunta_agora("258849991234", loja=loja_nova, envio=api) == (False, "já recebeu"))
+I.inscrever("84 999 1234", "Machubo", "pt", "Ana Cossa", consentimento=True, destino=loja_nova)
+check("... mas recebe-a outra vez se voltar a inscrever-se na plataforma", A.pergunta_agora("258849991234", loja=loja_nova, envio=api)[0])
+responder("258849991234", "sim", loja_nova)
+check("quem disse SIM não recebe a pergunta outra vez", A.pergunta_agora("258849991234", loja=loja_nova, envio=api) == (False, "já confirmou"))
+check("sem a API (envio à mão), a pergunta espera pela corrida da manhã", A.pergunta_agora("258849991234", loja=loja_nova, envio=A.EnvioAssistido(pasta)) == (False, "não configurado"))
+
+# ----------------------------------------------------------------------------- the texts of the conversation (read by the function in Supabase)
+conversa = A.conversa_de_hoje(verde, A.prevista_da_cor(), lugares, {"pt": "IMG-PT"})
+bruto = json.dumps(conversa, ensure_ascii=False)
+check("textos da conversa: as três línguas e todos os lugares", set(conversa["linguas"]) == {"pt", "en", "fr"} and len(conversa["lugares"]) == lugares["lugar"].nunique())
+check("textos da conversa: nenhum dado pessoal (nenhum número de telefone)", not _re.search(r"\d{9,}", bruto))
+check("textos da conversa: a situação de hoje já está escrita (sem {cheia} nem {agua})", "{cheia}" not in bruto and "{agua}" not in bruto)
+sobras = set(_re.findall(r"\{[a-z_]+\}", bruto))
+check("textos da conversa: só ficam as lacunas que a função preenche", sobras <= {"{nome}", "{lugar}", "{pessoal}", "{link}", "{inscricao}"}, str(sobras))
+perfis = [{"faixa_etaria": f, "profissao": p} for f in [""] + list(I.OPCOES["faixa_etaria"]) for p in [""] + list(I.OPCOES["profissao"])]
+nome_longo = "Maria " + "Muito " * 12 + "Comprida"
+maior = max(len(A.texto_conversa(t, {"nome": nome_longo, "lugar": lugar, "lingua": l, **perfil}, conversa))
+            for t in A.TEXTOS_CONVERSA for l in ("pt", "en", "fr") for lugar in list(conversa["lugares"])[:30] + [""] for perfil in perfis[::7])
+check("cada resposta cabe por baixo do cartão (limite do WhatsApp: 1024 caracteres)", maior <= 1024, str(maior))
+check("os botões Sim e Não cabem (20 caracteres) e o rodapé também (60)", all(len(b) <= 20 for v in A.BOTOES_RESPOSTA.values() for b in v)
+      and all(len(v) <= 60 for v in A.RODAPE.values()) and all(len(v) <= 60 for v in A.CABECALHO_PERGUNTA.values()))
+check("o modelo da pergunta cabe no limite da Meta e não acaba numa variável", all(len(v) < 1024 and not v.strip().endswith("}") for v in A.TEXTOS_MENSAGEM["pergunta"].values()))
+sim = A.texto_conversa("sim", {"nome": "Ana Cossa", "lugar": "Machubo", "lingua": "pt", "profissao": "pescador"}, conversa)
+check("resposta a SIM: agradece, diz os próximos 10 dias, o lugar e o conselho do perfil, e como sair",
+      sim.startswith("Obrigado, Ana Cossa!") and "Cheias nos próximos 10 dias: " in sim and "barco" in sim and "SAIR" in sim
+      and sim.endswith("/?p=zona&lugar=Machubo&lang=pt"), sim)
+nao = A.texto_conversa("nao", {"nome": "Ana Cossa", "lingua": "fr"}, conversa)
+check("resposta a NÃO: agradece e diz como voltar (em francês)", nao.startswith("Merci pour votre réponse, Ana Cossa.") and nao.endswith("?p=alertas&lang=fr"), nao)
+check("as mensagens da conversa não têm emojis", not _re.search("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]", bruto))
+
+
+class SupabaseTextos(SupabaseFalso):
+    def __init__(self):
+        super().__init__()
+        self.textos = []
+
+    def post(self, url, headers, json, timeout):
+        if "/whatsapp_textos" in url:
+            self.textos.append((url, headers, json))
+            return self.R()
+        return super().post(url, headers, json, timeout)
+
+
+nuvem_textos = SupabaseTextos()
+base_nuvem = I.BaseSupabase("https://exemplo.supabase.co", "chave-de-teste", sessao=nuvem_textos)
+meta = MetaFalsa()
+api = A.EnvioAPI("token-de-teste", "123456")
+api.requests = meta
+check("publicar os textos de hoje: vão para a tabela whatsapp_textos", A.publicar_conversa(api, base_nuvem, verde, A.prevista_da_cor(), lugares) == "publicada"
+      and len(nuvem_textos.textos) == 1)
+if nuvem_textos.textos:
+    url, cabecalhos, linhas = nuvem_textos.textos[0]
+    check("... numa só linha «hoje», que se substitui todas as manhãs", "on_conflict=id" in url and "merge-duplicates" in cabecalhos["Prefer"]
+          and linhas[0]["id"] == "hoje" and linhas[0]["dados"]["versao"] == 1)
+    check("... com o cartão de cada língua carregado na Meta uma vez", sum(1 for _, _, f in meta.pedidos if f) == 3
+          and all(linhas[0]["dados"]["linguas"][l]["imagem_id"] == "IMAGEM-123" for l in ("pt", "en", "fr")))
+check("com a base no computador (SQLite) não há função a quem dar os textos", A.publicar_conversa(api, loja, verde, None, lugares) == "sem Supabase")
+check("com um boletim antigo, os textos dizem «previsão indisponível» e não levam cartão",
+      "Previsão indisponível" in A.conversa_de_hoje(boletim("laranja", valido=False), None, lugares, {})["linguas"]["pt"]["sim"])
+
+
+class SupabaseAntigo(SupabaseFalso):
+    """A table made before 2/12/2026: it refuses the new columns."""
+
+    class Recusa:
+        status_code, ok, text = 400, False, '{"code":"PGRST204","message":"Could not find the \'confirmacao\' column"}'
+
+        def raise_for_status(self):
+            raise RuntimeError("400")
+
+    def post(self, url, headers, json, timeout):
+        if any(c in linha for linha in json for c in I.NOVAS):
+            self.pedidos.append(("RECUSADO", url, headers))
+            return self.Recusa()
+        return super().post(url, headers, json, timeout)
+
+
+antigo = SupabaseAntigo()
+check("tabela antiga sem as colunas novas: a inscrição guarda-se na mesma",
+      I.inscrever("84 666 7777", "Machubo", "pt", "Teresa Nhaca", True, destino=I.BaseSupabase("https://exemplo.supabase.co", "k", sessao=antigo))[0] == "ok"
+      and len(antigo.linhas) == 1 and "confirmacao" not in antigo.linhas[0] and any(p[0] == "RECUSADO" for p in antigo.pedidos), str(antigo.pedidos))
+
+# the templates as the Meta API takes them, and the base texts of the function (generated from this code)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import modelos_whatsapp as M  # noqa: E402
+
+pergunta_api = M.definicao_api("pergunta", "pt")
+check("modelo da pergunta para a API: cabeçalho de texto, corpo com exemplo, rodapé e duas respostas rápidas",
+      [c["type"] for c in pergunta_api["components"]] == ["HEADER", "BODY", "FOOTER", "BUTTONS"] and pergunta_api["components"][0]["text"] == "Bem-vindo(a) ao ETE"
+      and pergunta_api["components"][1]["example"]["body_text"] == [["Ana Cossa", "Machubo"]]
+      and pergunta_api["components"][3]["buttons"] == [{"type": "QUICK_REPLY", "text": "Sim"}, {"type": "QUICK_REPLY", "text": "Não"}]
+      and pergunta_api["category"] == "UTILITY" and pergunta_api["language"] == "pt_PT", json.dumps(pergunta_api, ensure_ascii=False))
+alerta_api = M.definicao_api("alerta", "en", "HANDLE")
+check("modelo do alerta para a API: imagem, sete variáveis com exemplos e dois botões de ligação",
+      alerta_api["components"][0] == {"type": "HEADER", "format": "IMAGE", "example": {"header_handle": ["HANDLE"]}}
+      and len(alerta_api["components"][1]["example"]["body_text"][0]) == 7 and [b["type"] for b in alerta_api["components"][3]["buttons"]] == ["URL", "URL"]
+      and all(b["url"].endswith("/{{1}}") for b in alerta_api["components"][3]["buttons"]))
+ficheiro_base = (Path(__file__).resolve().parents[1] / "supabase/functions/whatsapp/textos_base.ts").read_text(encoding="utf-8")
+check("os textos de base da função estão em dia com este código (senão: python scripts/modelos_whatsapp.py)",
+      json.dumps(M.textos_base(), ensure_ascii=False, indent=1) in ficheiro_base)
 
 print("ALERTAS SEM ERROS" if not failures else f"{failures} ERRO(S)")
 sys.exit(1 if failures else 0)

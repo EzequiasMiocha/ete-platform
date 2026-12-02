@@ -1,9 +1,34 @@
 # Alertas de cheia no WhatsApp
 
-Quem visita a plataforma pode deixar o número de WhatsApp e o lugar onde vive. Quando o alerta de
-cheia for **laranja ou vermelho**, a pessoa recebe uma mensagem curta com o nível, pelo menos dois
-lugares que podem alagar (o dela primeiro, se estiver em risco), o que fazer e a ligação para a
-plataforma. Quando o perigo passa, recebe uma mensagem de fim de alerta.
+Quem visita a plataforma pode deixar o número de WhatsApp e o lugar onde vive. Logo a seguir recebe
+no WhatsApp **«Bem-vindo(a) ao ETE»** e a pergunta **«Quer receber as notificações para os próximos
+dias?»**, com os botões Sim e Não. Quem responde **SIM** recebe logo a situação dos próximos 10 dias e,
+a partir daí, uma mensagem curta sempre que o alerta de cheia for **laranja ou vermelho** (o nível,
+pelo menos dois lugares que podem alagar, o dela primeiro se estiver em risco, o que fazer e a ligação
+para a plataforma) e outra quando o perigo passa. Quem responde **NÃO** recebe um agradecimento e mais
+nada, até voltar a escrever para o número do ETE ou a inscrever-se na plataforma.
+
+## A conversa (desde 2/12/2026)
+
+| A pessoa | O que acontece | Quem responde |
+|---|---|---|
+| inscreve-se na plataforma | «Bem-vindo(a) ao ETE» e a pergunta, com os botões Sim e Não (modelo `ete_boas_vindas_pergunta`) | a plataforma, no momento (ou o envio da manhã, se a API não estava ligada) |
+| carrega em **Sim** ou escreve SIM (também *sim, quero*, *ok*, YES, OUI) | fica `confirmacao = sim`; recebe «Obrigado…», o cartão do dia e os próximos 10 dias, o que a cheia de 2026 fez ao seu lugar e o conselho do seu perfil | a função `supabase/functions/whatsapp` |
+| carrega em **Não** ou escreve NÃO (NO, NON) | fica `confirmacao = nao`; recebe «Obrigado pela resposta… Quando quiser, escreva SIM ou volte a inscrever-se» | a função |
+| escreve **SAIR** (STOP, PARAR, CANCELAR) | deixa de receber (`confirmacao = nao`) e recebe a confirmação | a função |
+| escreve outra coisa (*olá*, *bom dia*…) | quem disse SIM recebe a situação de hoje; quem não disse recebe a pergunta outra vez, com os botões | a função |
+| volta a inscrever-se na plataforma depois de NÃO | a pergunta outra vez | a plataforma |
+| não está inscrito e escreve | como se inscrever, com a ligação | a função |
+
+Só quem disse SIM recebe alertas. As respostas da função não são modelos: o WhatsApp deixa responder
+livremente durante 24 horas depois de a pessoa escrever (e essas respostas não se pagam). Os textos
+estão em `plataforma/alertas_whatsapp.py` (`TEXTOS_CONVERSA`); todas as manhãs o envio diário escreve-os
+com a situação de hoje na tabela `whatsapp_textos` do Supabase, de onde a função os lê. Inscrições
+feitas antes de 2/12/2026 que já tinham recebido as boas-vindas contam como SIM.
+
+O Streamlit não consegue receber mensagens, por isso as respostas vão para uma função pequena no
+Supabase (a mesma base de dados das inscrições). A Meta chama-a de cada vez que alguém escreve; ela
+confirma a assinatura da Meta, muda a linha da pessoa e responde. Os números nunca vão para o registo.
 
 ## Como funciona, passo a passo
 
@@ -13,11 +38,13 @@ plataforma. Quando o perigo passa, recebe uma mensagem de fim de alerta.
    Quem tem conta na plataforma (plataforma/contas.py) encontra o formulário já preenchido. Quem quer sair escreve o número na mesma página.
 2. **Todas as manhãs**, depois do boletim, o pipeline diário corre `scripts/send_whatsapp_alerts.py`:
    - só com um boletim válido (nunca com dados antigos);
-   - alerta laranja ou vermelho: mensagem de alerta a todos os inscritos;
+   - alerta laranja ou vermelho: mensagem de alerta a todos os que responderam SIM;
    - se o nível subir, nova mensagem logo; se o alerta durar, um lembrete de 2 em 2 dias;
    - quando o nível desce abaixo de laranja: mensagem de fim de alerta;
-   - quem se inscreveu desde a véspera e ainda não recebeu as boas-vindas recebe-as (e o alerta, se houver um em curso).
-     Com a API ligada também no Streamlit Cloud, as boas-vindas saem logo no momento da inscrição.
+   - quem se inscreveu e ainda não recebeu a pergunta das boas-vindas recebe-a (com a API ligada também no
+     Streamlit Cloud, a pergunta sai logo no momento da inscrição);
+   - os alertas só vão para quem respondeu SIM;
+   - os textos das respostas, com a situação de hoje, são escritos na tabela `whatsapp_textos`.
 3. O registo do que foi enviado fica em `plataforma/dados/boletim/avisos_whatsapp.json`: datas,
    níveis e quantidades, **nunca números de telefone**.
 
@@ -94,6 +121,12 @@ Tudo o que as pessoas escrevem no formulário vai para uma única tabela, **`sub
 | `removido_utc` | quando pediu para sair |
 | `ultimo_envio_utc` | quando recebeu o último alerta ou fim de alerta |
 | `envios` | quantos alertas e fins de alerta já recebeu |
+| `confirmacao` | a resposta à pergunta das boas-vindas: `pendente`, `sim` ou `nao` |
+| `resposta_utc` | quando respondeu |
+| `ultima_mensagem_id` | a última mensagem da pessoa já tratada (o WhatsApp às vezes entrega a mesma duas vezes) |
+
+A tabela `whatsapp_textos` tem uma só linha, «hoje»: os textos das respostas com a situação do dia,
+nas três línguas. Não tem dados pessoais.
 
 A tabela existe em dois sítios, conforme a definição `ETE_SUBSCRITORES`:
 
@@ -119,11 +152,12 @@ A chave service_role dá acesso total à base: nunca a pôr no código, no repos
 No plano gratuito, o Supabase pausa projectos sem actividade durante uma semana; o envio diário lê
 a tabela todas as manhãs e mantém-no activo.
 
-Para retirar alguém à mão: no Table Editor, mudar `estado` para `removido`.
+Para retirar alguém à mão: no Table Editor, mudar `estado` para `removido`. No envio assistido (sem API)
+as respostas chegam ao telefone da equipa: marcar à mão `confirmacao` como `sim` ou `nao`.
 
 ## As mensagens (versão 2)
 
-Cada mensagem traz no topo o **cartão de situação** do dia (`plataforma/cartao_whatsapp.py`):
+Cada alerta traz no topo o **cartão de situação** do dia (`plataforma/cartao_whatsapp.py`):
 uma imagem com o nível de cheia em grande, a **quantidade** de água (o caudal previsto para 10 dias,
 com o limite amarelo) e a **qualidade** (a cor da água prevista em Marracuene, um quadrado por dia).
 Por baixo, o texto, só com palavras (sem emojis), que começa pelo nome completo da pessoa («Olá, Ana Cossa!»,
@@ -133,33 +167,64 @@ do lugar da pessoa na plataforma (`?p=zona&lugar=...`), e **Deixar de receber**.
 
 | Mensagem | Quando | O que diz |
 |---|---|---|
-| Boas-vindas | **logo** depois da inscrição (com a API ligada; senão, na corrida da manhã seguinte) | cheias nos próximos 10 dias (em palavras, com as datas: «verde até 18/11, laranja de 19/11 a 24/11»), a cor da água, o que a cheia de 2026 fez ao lugar da pessoa e um conselho para o seu perfil |
+| Boas-vindas com a pergunta | **logo** depois da inscrição (com a API ligada; senão, na corrida da manhã seguinte) | «Bem-vindo(a) ao ETE», a inscrição para o lugar da pessoa e a pergunta, com os botões Sim e Não (sem imagem) |
+| Resposta a SIM (da função) | quando a pessoa responde SIM | o cartão do dia, cheias nos próximos 10 dias (em palavras, com as datas: «verde até 18/11, laranja de 19/11 a 24/11»), a cor da água, o que a cheia de 2026 fez ao lugar da pessoa e um conselho para o seu perfil |
 | Alerta | laranja ou vermelho; de 2 em 2 dias enquanto durar; logo se subir | nível e dia, pelo menos dois lugares que podem alagar (o da pessoa primeiro), o que fazer (com o conselho do perfil), os 10 dias em palavras, com as datas, a cor da água |
 | Fim do alerta | quando o nível desce abaixo de laranja | fim do alerta, a cor da água e o cuidado com a água depois de uma cheia |
 
-A página **Alertas** da plataforma mostra a mensagem de boas-vindas exactamente como chega, com os
-números de hoje. No envio assistido (sem API) o texto leva as ligações escritas no fim e a página
+A página **Alertas** da plataforma mostra a conversa exactamente como chega (a pergunta, o «Sim» da
+pessoa e a resposta), com os números de hoje. No envio assistido (sem API) o texto leva as ligações escritas no fim e a página
 da equipa mostra o cartão ao lado de cada mensagem, para o anexar à mão.
 
-## Ligar o envio automático (WhatsApp Business Cloud API)
+## Pôr a funcionar (go-live), passo a passo
 
-O WhatsApp só deixa uma empresa escrever primeiro a alguém com **modelos de mensagem aprovados**.
+O código já está todo no repositório. O que falta são contas e chaves que só o responsável do projecto
+pode criar (pedem identificação). Depois de cada passo, o assistente diz se ficou bem e o que falta:
+**GitHub > Actions > Ligar o WhatsApp > Run workflow** (escolher «verificar»), ou no computador
+`python scripts/ligar_whatsapp.py`.
 
-1. Criar uma conta Meta Business (business.facebook.com) e, em developers.facebook.com, uma app do tipo "Business" com o produto **WhatsApp**.
-2. Juntar um número de telefone do projecto que **não** esteja já a ser usado na aplicação WhatsApp normal (pode ser um cartão novo).
-3. Submeter os três modelos de `docs/modelos_whatsapp.md` (gerado por `scripts/modelos_whatsapp.py`), categoria **Utility**,
-   nas três línguas, com os nomes exactos, o cabeçalho de imagem (exemplo: `plataforma/dados/modelos/exemplo_cartao_whatsapp.png`) e os dois botões.
-4. Criar um token permanente (System User) com a permissão `whatsapp_business_messaging`.
-5. Pôr `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_ID` (o "Phone number ID", não o número):
-   - nos **segredos do Streamlit Cloud** (share.streamlit.io > a app > Settings > Secrets), para a boas-vindas sair no momento da inscrição;
-   - nos **segredos do GitHub** (Settings > Secrets and variables > Actions), para os alertas da manhã;
-   - no `.env` do computador do projecto.
-6. O endereço da plataforma nas mensagens vem de `publication.app_url` em `config/config.yaml`.
+**A. Base de dados (Supabase, grátis, cerca de 10 minutos)**
+1. Em supabase.com, criar uma conta e um projecto novo.
+2. SQL Editor: colar o conteúdo de `guias/subscritores.sql` e carregar em Run (cria as duas tabelas, fechadas ao público).
+3. Project Settings > API: copiar o **Project URL** e a chave **service_role** (secreta; em «Legacy API keys», se aparecer assim).
+4. Account > Access Tokens: criar um **access token** (serve só para o GitHub publicar a função).
+
+**B. WhatsApp (Meta, cerca de 30 minutos, mais a aprovação)**
+1. business.facebook.com: conta Meta Business. developers.facebook.com: app do tipo Business com o produto **WhatsApp**.
+2. Juntar um número do projecto que **não** esteja a ser usado na aplicação WhatsApp normal (pode ser um cartão novo) e verificá-lo por SMS.
+3. Criar um **System User** com um token permanente, com as permissões `whatsapp_business_messaging` e `whatsapp_business_management`.
+4. Apontar: o **Phone number ID**, o **WhatsApp Business Account ID**, o **App ID** e o **App secret** (app > Settings > Basic).
+5. Inventar uma palavra longa para a verificação do webhook (por exemplo 30 letras e números ao acaso).
+
+**C. Segredos**
+- GitHub (Settings > Secrets and variables > Actions > New repository secret):
+  `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_APP_ID`, `META_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+  `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ACCESS_TOKEN`.
+- Streamlit (share.streamlit.io > a app > Settings > Secrets), para a pergunta sair no momento da inscrição:
+  ```
+  ETE_SUBSCRITORES = "supabase"
+  SUPABASE_URL = "..."
+  SUPABASE_SERVICE_KEY = "..."
+  WHATSAPP_TOKEN = "..."
+  WHATSAPP_PHONE_ID = "..."
+  ```
+
+**D. Ligar (no GitHub, Actions)**
+1. **Função das respostas do WhatsApp > Run workflow**: publica a função no Supabase com os segredos dela e escreve no fim o endereço do webhook (`https://<projecto>.supabase.co/functions/v1/whatsapp`).
+2. Na app da Meta, WhatsApp > Configuration > Webhook: **Callback URL** = esse endereço; **Verify token** = a palavra do passo B5; carregar em «Verify and save»; em «Webhook fields», subscrever **messages**.
+3. **Ligar o WhatsApp > Run workflow > tudo**: submete os três modelos nas três línguas (`docs/modelos_whatsapp.md`), liga a conta do WhatsApp à app e escreve os textos de hoje. A Meta aprova os modelos em minutos ou poucas horas.
+4. **Ligar o WhatsApp > verificar**, até dizer TUDO LIGADO.
+5. Último teste: inscrever o seu próprio número na plataforma, carregar em Sim no WhatsApp e ver chegar a situação dos próximos 10 dias. Depois escrever SAIR e ver a confirmação.
+
+Enquanto alguma peça faltar, nada se estraga: sem Supabase o formulário diz «As inscrições abrem em
+breve»; sem API, a pergunta sai no envio da manhã (ou no envio assistido, no computador do projecto);
+sem os modelos aprovados, a Meta recusa o envio e o envio da manhã tenta outra vez no dia seguinte.
 
 **Custos.** A Meta cobra cada mensagem de modelo entregue, com um preço por região e por categoria.
 Moçambique está na região "Resto de África"; tabelas de terceiros indicam cerca de **0,004 USD por
 mensagem Utility** (e 5 a 6 vezes mais para Marketing). Com 1000 inscritos: cerca de 4 USD por cada
-alerta enviado a todos, mais 0,004 USD por cada boas-vindas. Confirmar na tabela oficial
+alerta enviado a todos, mais 0,004 USD por cada pergunta de boas-vindas. As respostas da função (a SIM,
+NÃO, SAIR e às outras palavras) não se pagam: são dadas nas 24 horas a seguir à mensagem da pessoa. Confirmar na tabela oficial
 (developers.facebook.com/docs/whatsapp/pricing) antes de abrir as inscrições ao público. O envio
 assistido não tem custo além dos dados do telefone.
 
@@ -167,7 +232,8 @@ assistido não tem custo além dos dados do telefone.
 
 - Só se guarda o necessário: número, lugar, língua, nome completo e a data do consentimento.
 - Os números nunca aparecem na plataforma, nunca vão para o GitHub e nunca ficam nos registos de envio.
-- Quem sai deixa de receber no envio seguinte. O pedido para sair é feito na página Alertas, com o número.
+- Ninguém recebe alertas sem ter respondido SIM no WhatsApp.
+- Quem sai deixa de receber no envio seguinte. O pedido para sair é feito na página Alertas, com o número, ou escrevendo SAIR no WhatsApp.
 - Não usar a lista para outro fim (por exemplo, publicidade). Só alertas de cheia.
 - Não usar programas não oficiais que automatizam o WhatsApp do telefone: violam as regras do
   WhatsApp e o número do projecto pode ser bloqueado.
@@ -179,7 +245,12 @@ assistido não tem custo além dos dados do telefone.
 | Base de dados `subscritores` (SQLite ou Supabase) e regras dos números | `plataforma/inscricoes.py` |
 | Criar a tabela no Supabase | `docs/subscritores.sql` |
 | Ver os subscritores e criar o Excel | `scripts/ver_subscritores.py` (`--excel`) e `plataforma/relatorio_subscritores.py` |
-| Decidir, escrever e enviar | `plataforma/alertas_whatsapp.py` |
+| Decidir, escrever e enviar; os textos da conversa | `plataforma/alertas_whatsapp.py` |
+| A função que responde (SIM / NÃO / SAIR) | `supabase/functions/whatsapp/` (`logica.ts` as regras, `index.ts` a rede, `textos_base.ts` gerado) |
+| Publicar a função | `.github/workflows/whatsapp_funcao.yml` (Actions > Função das respostas do WhatsApp) |
+| Verificar e ligar tudo | `scripts/ligar_whatsapp.py` (Actions > Ligar o WhatsApp) |
+| Modelos para a Meta e textos de base da função | `scripts/modelos_whatsapp.py` → `docs/modelos_whatsapp.md` e `textos_base.ts` |
 | Comando diário | `scripts/send_whatsapp_alerts.py` (chamado pelo `scripts/run_daily_pipeline.py`, passo 5) |
 | Página e convite na plataforma | `plataforma/app.py` (`pagina_alertas`, `convite_alertas`) |
 | Teste (simula uma cheia inteira, sem enviar nada) | `cd plataforma && python testar_alertas.py` |
+| Teste da função, de ponta a ponta (precisa do Deno; corre sempre no GitHub) | `deno test supabase/functions/whatsapp/` e `python scripts/testar_webhook_whatsapp.py` |
