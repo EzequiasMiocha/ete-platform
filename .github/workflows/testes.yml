@@ -28,6 +28,9 @@ jobs:
       - name: Contas (senhas, sessões, recuperação)
         working-directory: plataforma
         run: python testar_contas.py
+      - name: Dados frescos (pedido de actualização ao GitHub)
+        working-directory: plataforma
+        run: python testar_actualizar.py
       - name: Alertas no WhatsApp
         working-directory: plataforma
         run: python testar_alertas.py

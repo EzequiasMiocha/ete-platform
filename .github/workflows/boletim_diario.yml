@@ -1,10 +1,13 @@
-# Boletim diário do ETE: previsão, boletim, mensagem, pacote da plataforma e página leve.
-# Corre todos os dias nos servidores do GitHub. Também se pode correr à mão: Actions > Boletim diário > Run workflow.
+# Boletim do ETE: previsão, boletim, mensagem, pacote da plataforma, página leve, alertas e imagens de satélite.
+# Corre de 3 em 3 horas nos servidores do GitHub. O GitHub corre os processos marcados quando tem tempo e às vezes
+# atrasa-os horas ou salta um: correr muitas vezes garante que o boletim nunca fica velho. Também o pedem a visita
+# que mantém a plataforma acordada e a própria plataforma, quando alguém entra e o boletim tem mais de 4 horas.
+# À mão: Actions > Boletim diário > Run workflow. Cada corrida demora cerca de um minuto e meio.
 name: Boletim diário
 
 on:
   schedule:
-    - cron: "15 3 * * *"        # 03:15 UTC = 05:15 em Maputo
+    - cron: "17 */3 * * *"      # 00:17, 03:17, 06:17, ... UTC (mais 2 horas em Maputo); minuto 17: longe da hora cheia, quando o GitHub está mais carregado
   workflow_dispatch:
 
 permissions:
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   boletim:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,9 +38,11 @@ jobs:
           ETE_SUBSCRITORES: supabase
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          EE_SERVICE_ACCOUNT_KEY: ${{ secrets.EE_SERVICE_ACCOUNT_KEY }}   # imagens de satélite da cor da água (uma vez por dia); sem ela, saltam
+          EE_PROJECT: ${{ secrets.EE_PROJECT }}
         run: |
           set +e
-          python scripts/run_daily_pipeline.py --sem-imagens
+          if [ -n "$EE_SERVICE_ACCOUNT_KEY" ]; then python scripts/run_daily_pipeline.py; else python scripts/run_daily_pipeline.py --sem-imagens; fi
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
       - name: Verificar o pacote
         run: python plataforma/leitor.py
@@ -45,9 +50,16 @@ jobs:
         run: |
           git config user.name "ete-boletim"
           git config user.email "ete-boletim@users.noreply.github.com"
-          git add -A plataforma/dados docs data/raw/forecast data/processed/forecast
-          git diff --cached --quiet || git commit -m "Boletim de $(date -u +%F)"
-          git push
+          git add -A plataforma/dados docs data
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Boletim de $(date -u +'%F %H:%M') UTC"
+          # se alguém publicou entretanto, junta as duas coisas e tenta outra vez (em conflito fica o boletim, que é o mais novo)
+          for tentativa in 1 2 3; do
+            git push && exit 0
+            git pull --rebase -X theirs origin main || git rebase --abort
+            sleep 5
+          done
+          exit 1
       - name: Falhar se o boletim não saiu
         if: steps.pipeline.outputs.codigo == '2'
         run: |

@@ -33,6 +33,7 @@ import textos
 import idioma as L
 import inscricoes
 import contas
+import actualizar
 import alertas_whatsapp
 import conselhos
 import curiosidades
@@ -127,6 +128,13 @@ CORES_LIMITES = {k: CORES[k] for k in LIMITES if k in CORES}
 CONSELHOS = CATALOGO.get("conselhos", {})
 HOJE = pd.Timestamp(BOLETIM["estado"].get("data_da_previsao", pd.Timestamp.now().date()))
 EMITIDO = pd.Timestamp(BOLETIM["estado"]["emitido_utc"]).tz_convert("Africa/Maputo")
+
+
+@st.cache_data(show_spinner=False, ttl=600)
+def pedido_de_actualizacao(emitido: str, bloco: int) -> str:
+    """When the bulletin is more than 4 hours old, ask GitHub to run it now (actualizar.py); asked at most once
+    every 10 minutes for the whole app, whoever arrives (the cache is shared by every visitor)."""
+    return actualizar.pedir(float(BOLETIM.get("horas_desde_a_emissao", 0)))
 
 
 def limites(identificador: str) -> None:
@@ -2163,6 +2171,13 @@ st.radio(t("Navegação"), list(MOVEL), index=None, horizontal=True, key="nav_mo
          format_func=lambda k: f":material/{MOVEL[k][0]}: {t(MOVEL[k][1])}",
          on_change=lambda: ir_para(st.session_state["nav_movel"]) if st.session_state.get("nav_movel") else None)
 barra_de_pesquisa(pagina)
+try:                                                     # fresh data: an old bulletin asks for a new one as soon as someone arrives
+    import time as _tempo
+
+    if pedido_de_actualizacao(str(BOLETIM["estado"]["emitido_utc"]), int(_tempo.time() // 600)) in ("pedido", "a actualizar"):
+        T.note("A buscar os dados mais recentes. Dentro de alguns minutos, ao recarregar a página, aparece o boletim novo.", "neutra")
+except Exception:
+    pass
 st.query_params["p"] = pagina
 st.query_params["lang"] = L.lingua()
 if pagina == "zona" and st.session_state.get("zona"):

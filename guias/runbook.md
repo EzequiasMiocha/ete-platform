@@ -311,9 +311,14 @@ its Sentinel-1 composite (about 120 MB) and `scripts/run_model_b_maps.py`.
 `deploy/ete-plataforma/` is a standalone Git repository, ready for GitHub: the Streamlit
 application, the data package, the light static bulletin page (`docs/index.html`, for GitHub
 Pages), only the code, models and small data the daily bulletin needs, pinned requirements, and
-two workflows: `boletim_diario.yml` (runs the bulletin every day at 03:15 UTC on GitHub's
-servers and commits the result, so no team computer has to stay on) and `testes.yml` (package,
-every page of the application, the alert message). It was rehearsed from a clean clone.
+workflows: `boletim_diario.yml` (runs the bulletin every 3 hours, minute 17, on GitHub's servers and
+commits the result, so no team computer has to stay on; with `EE_SERVICE_ACCOUNT_KEY` it also checks
+the Sentinel-2/Landsat water colour once a day), `manter_acordada.yml` (every 4 hours: opens the app
+and asks for a bulletin when the published one is over 4 hours old), `testes.yml` (package, every page,
+accounts, WhatsApp, the update request, the alert message) and the two WhatsApp ones. GitHub runs
+scheduled workflows late or skips them (November 2026: 8 to 11 hours late; 2 December: none), hence
+the frequent schedule, the watchdog and `plataforma/actualizar.py` (the app asks for a bulletin when a
+visitor arrives and it is over 4 hours old; needs `GITHUB_TOKEN_ACTUALIZAR`). It was rehearsed from a clean clone.
 `publicar_plataforma.py` pushes with a repository deploy key (`~/.ssh/ete_github_deploy`, SSH host alias
 `github-ete`), first pulls the bulletins committed by GitHub, and sends nothing if a check fails.
 The steps on GitHub and Streamlit Community Cloud, upkeep

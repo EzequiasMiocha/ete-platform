@@ -6,8 +6,10 @@
     .venv/bin/python scripts/run_daily_pipeline.py --sem-imagens  # salta esse passo
 
 Passos:
-  1. Imagens de cor da água (Earth Engine, centenas de KB): só quando a última atualização tem
-     6 dias ou mais. Se falhar, o resto continua e o boletim diz de quando é a última medição.
+  1. Imagens de cor da água (Earth Engine, centenas de KB): só quando a última verificação tem
+     6 dias ou mais neste computador (custo de internet), ou 1 dia ou mais nos servidores do GitHub
+     (com a conta de serviço EE_SERVICE_ACCOUNT_KEY). Se falhar, o resto continua e o boletim diz de
+     quando é a última medição.
      Uma vez por mês, também os troços do Módulo Q, da fronteira à foz (cerca de 1 MB).
   2. Previsão de cheia e de turbidez e boletim (Open-Meteo, poucos KB).
   3. Pacote de dados da plataforma (plataforma/dados/), sem internet.
@@ -36,7 +38,10 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ete import config, operations, platform  # noqa: E402
 
-IMAGES_EVERY_DAYS = 6
+import os
+
+NO_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
+IMAGES_EVERY_DAYS = 1 if NO_GITHUB else 6       # on GitHub the internet costs nothing: look for new images every day
 cfg = config.load_config()
 offline = "--offline" in sys.argv
 steps, code = [], 0
@@ -49,7 +54,13 @@ def record(name: str, state: str, detail: str = "", started: float | None = None
 
 # 1. water colour images
 files = sorted(config.path(cfg, "water_quality").glob("sentinel2_*.csv"))
-age_days = (time.time() - files[-1].stat().st_mtime) / 86400 if files else float("inf")
+stamp = config.path(cfg, "water_quality") / "ultima_verificacao.txt"     # written by update_water_quality_scenes.py
+if stamp.exists():
+    age_days = (datetime.now(timezone.utc) - datetime.fromisoformat(stamp.read_text().strip())).total_seconds() / 86400
+elif NO_GITHUB:
+    age_days = float("inf")                      # a checkout makes every file look new: without the stamp, check now
+else:
+    age_days = (time.time() - files[-1].stat().st_mtime) / 86400 if files else float("inf")
 if "--sem-imagens" in sys.argv or (offline and "--imagens" not in sys.argv):
     record("imagens", "saltado", f"última actualização há {age_days:.0f} dias")
 elif age_days < IMAGES_EVERY_DAYS and "--imagens" not in sys.argv:
@@ -69,7 +80,7 @@ else:
 MODULE_Q_EVERY_DAYS = 30
 q_files = sorted(config.path(cfg, "module_q_raw").glob("sentinel2_*.csv"))
 q_age = (time.time() - q_files[-1].stat().st_mtime) / 86400 if q_files else float("inf")
-if "--sem-imagens" in sys.argv or offline or not q_files:
+if "--sem-imagens" in sys.argv or offline or not q_files or (NO_GITHUB and "--imagens" not in sys.argv):    # 90 minutes: monthly, on the project computer
     record("modulo_q", "saltado", f"última actualização há {q_age:.0f} dias" if q_files else "feito no computador do projecto, uma vez por mês")
 elif q_age < MODULE_Q_EVERY_DAYS and "--imagens" not in sys.argv:
     record("modulo_q", "em dia", f"última actualização há {q_age:.0f} dias")

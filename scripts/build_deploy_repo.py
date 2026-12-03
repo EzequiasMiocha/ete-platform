@@ -59,13 +59,13 @@ SOURCE_WINS = [                       # (path in the project, path in the reposi
     ("plataforma/previsao_mapa.py", "plataforma/previsao_mapa.py"), ("plataforma/cartao_whatsapp.py", "plataforma/cartao_whatsapp.py"),
     ("plataforma/pesquisa.py", "plataforma/pesquisa.py"), ("plataforma/curiosidades.py", "plataforma/curiosidades.py"),
     ("plataforma/contas.py", "plataforma/contas.py"), ("plataforma/testar_contas.py", "plataforma/testar_contas.py"), ("docs/contas.sql", "docs/contas.sql"),
+    ("plataforma/actualizar.py", "plataforma/actualizar.py"), ("plataforma/testar_actualizar.py", "plataforma/testar_actualizar.py"),   # fresh data on every visit
     ("scripts/ver_subscritores.py", "scripts/ver_subscritores.py"), ("docs/subscritores.sql", "docs/subscritores.sql"),
     ("supabase", "supabase"),                       # the function that answers SIM / NÃO on WhatsApp (published by whatsapp_funcao.yml)
     ("plataforma/dados/mapas", "plataforma/dados/mapas"), ("plataforma/dados/vetores", "plataforma/dados/vetores"), ("plataforma/dados/exposicao", "plataforma/dados/exposicao"),
     ("plataforma/dados/qualidade", "plataforma/dados/qualidade"), ("plataforma/dados/sobre", "plataforma/dados/sobre"), ("plataforma/dados/modelos", "plataforma/dados/modelos"),
     ("plataforma/dados/imagens", "plataforma/dados/imagens"), ("plataforma/dados/lugares", "plataforma/dados/lugares"),
     # the colour of the river at Marracuene on every Sentinel-2 day: the daily run starts the 30-day forecast from the latest one
-    ("data/processed/water_colour/cor_marracuene_diaria.csv", "data/processed/water_colour/cor_marracuene_diaria.csv"),
     ("plataforma/dados/series/alertas_historicos.csv", "plataforma/dados/series/alertas_historicos.csv"),
     # the catalogue describes the fixed layers too, so it follows the project; its dated fields are kept (see below)
     ("plataforma/dados/catalogo.json", "plataforma/dados/catalogo.json"),
@@ -126,6 +126,11 @@ for old in REMOVED:
     (TARGET / old).unlink(missing_ok=True)
 CATALOGUE = TARGET / "plataforma" / "dados" / "catalogo.json"
 published = json.loads(CATALOGUE.read_text()) if CATALOGUE.exists() else None      # as the daily run left it
+# The latest water colour map is also made on GitHub every day (with the Earth Engine service account). When the published
+# one comes from a newer image than the project's, it stays: a publish from this computer never puts an older picture on top.
+COLOUR = "cor_da_agua_mapa"
+colour_before = next((e for e in (published or {}).get("camadas", []) if e.get("id") == COLOUR), None)
+colour_files = {p: p.read_bytes() for p in (TARGET / "plataforma" / "dados" / "mapas").glob("cor_*") if p.is_file()} if colour_before else {}
 copied = sum(copy(ROOT / a, TARGET / b) for a, b in SOURCE_WINS)
 copied += sum(copy(ROOT / a, TARGET / b, only_if_missing=True) for a, b in ONLY_IF_MISSING)
 # The date and the forecast status in the catalogue belong to the daily run. When the published copy is newer,
@@ -136,6 +141,20 @@ if published:
         new["gerado_utc"] = published["gerado_utc"]
         new["estado_da_previsao"] = published.get("estado_da_previsao", new.get("estado_da_previsao"))
         CATALOGUE.write_text(json.dumps(new, indent=1, ensure_ascii=False))
+    new = json.loads(CATALOGUE.read_text())
+    colour_now = next((e for e in new["camadas"] if e.get("id") == COLOUR), None)
+    if colour_before and str(colour_before.get("data", "")) > str((colour_now or {}).get("data", "")):
+        for p, content in colour_files.items():
+            p.write_bytes(content)
+        new["camadas"] = [colour_before if e.get("id") == COLOUR else e for e in new["camadas"]] + ([] if colour_now else [colour_before])
+        CATALOGUE.write_text(json.dumps(new, indent=1, ensure_ascii=False))
+        print(f"mapa da cor da água: fica o publicado ({colour_before.get('data')}), mais recente do que o deste computador")
+# The colour of Marracuene on each Sentinel-2 day and the list of passes: GitHub adds to them every day; the newer table wins
+for name in ("cor_marracuene_diaria.csv", "passagens_sentinel2.csv"):
+    source, target = ROOT / "data/processed/water_colour" / name, TARGET / "data/processed/water_colour" / name
+    last = lambda p: (p.read_text().strip().splitlines() or [""])[-1][:10] if p.exists() else ""
+    if source.exists() and (not target.exists() or last(source) > last(target)):
+        copied += copy(source, target)
 for a, b, pattern in NEWER_WINS:
     for source in sorted((ROOT / a).glob(pattern)):
         target = TARGET / b / source.name
@@ -154,7 +173,8 @@ assert "  static_page: plataforma/pagina " in text
 
 # exact versions of what the daily bulletin imports, so the models load the same way in the cloud
 RUNTIME = ["numpy", "pandas", "scipy", "scikit-learn", "xgboost-cpu", "joblib", "PyYAML", "requests", "geopandas", "rasterio", "shapely", "pyproj", "pyogrio",
-           "python-dotenv", "pillow", "matplotlib", "streamlit", "folium", "streamlit-folium"]       # matplotlib: the situation card of the WhatsApp messages
+           "python-dotenv", "pillow", "matplotlib", "streamlit", "folium", "streamlit-folium",       # matplotlib: the situation card of the WhatsApp messages
+           "earthengine-api", "tqdm"]                   # the satellite images of the water colour, every day on GitHub (EE_SERVICE_ACCOUNT_KEY)
 lines = ["# Versões exactas com que os modelos foram treinados e a plataforma testada.", "# Gerado por scripts/build_deploy_repo.py; não editar à mão."]
 lines += [f"{package}=={metadata.version(package)}" for package in RUNTIME]
 (TARGET / "requirements.txt").write_text("\n".join(lines) + "\n")
@@ -172,13 +192,16 @@ python = f"{sys.version_info.major}.{sys.version_info.minor}"
 
 (TARGET / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
 (TARGET / ".github" / "workflows" / "boletim_diario.yml").write_text(f"""\
-# Boletim diário do ETE: previsão, boletim, mensagem, pacote da plataforma e página leve.
-# Corre todos os dias nos servidores do GitHub. Também se pode correr à mão: Actions > Boletim diário > Run workflow.
+# Boletim do ETE: previsão, boletim, mensagem, pacote da plataforma, página leve, alertas e imagens de satélite.
+# Corre de 3 em 3 horas nos servidores do GitHub. O GitHub corre os processos marcados quando tem tempo e às vezes
+# atrasa-os horas ou salta um: correr muitas vezes garante que o boletim nunca fica velho. Também o pedem a visita
+# que mantém a plataforma acordada e a própria plataforma, quando alguém entra e o boletim tem mais de 4 horas.
+# À mão: Actions > Boletim diário > Run workflow. Cada corrida demora cerca de um minuto e meio.
 name: Boletim diário
 
 on:
   schedule:
-    - cron: "15 3 * * *"        # 03:15 UTC = 05:15 em Maputo
+    - cron: "17 */3 * * *"      # 00:17, 03:17, 06:17, ... UTC (mais 2 horas em Maputo); minuto 17: longe da hora cheia, quando o GitHub está mais carregado
   workflow_dispatch:
 
 permissions:
@@ -191,7 +214,7 @@ concurrency:
 jobs:
   boletim:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -209,9 +232,11 @@ jobs:
           ETE_SUBSCRITORES: supabase
           SUPABASE_URL: ${{{{ secrets.SUPABASE_URL }}}}
           SUPABASE_SERVICE_KEY: ${{{{ secrets.SUPABASE_SERVICE_KEY }}}}
+          EE_SERVICE_ACCOUNT_KEY: ${{{{ secrets.EE_SERVICE_ACCOUNT_KEY }}}}   # imagens de satélite da cor da água (uma vez por dia); sem ela, saltam
+          EE_PROJECT: ${{{{ secrets.EE_PROJECT }}}}
         run: |
           set +e
-          python scripts/run_daily_pipeline.py --sem-imagens
+          if [ -n "$EE_SERVICE_ACCOUNT_KEY" ]; then python scripts/run_daily_pipeline.py; else python scripts/run_daily_pipeline.py --sem-imagens; fi
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
       - name: Verificar o pacote
         run: python plataforma/leitor.py
@@ -219,9 +244,16 @@ jobs:
         run: |
           git config user.name "ete-boletim"
           git config user.email "ete-boletim@users.noreply.github.com"
-          git add -A plataforma/dados docs data/raw/forecast data/processed/forecast
-          git diff --cached --quiet || git commit -m "Boletim de $(date -u +%F)"
-          git push
+          git add -A plataforma/dados docs data
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Boletim de $(date -u +'%F %H:%M') UTC"
+          # se alguém publicou entretanto, junta as duas coisas e tenta outra vez (em conflito fica o boletim, que é o mais novo)
+          for tentativa in 1 2 3; do
+            git push && exit 0
+            git pull --rebase -X theirs origin main || git rebase --abort
+            sleep 5
+          done
+          exit 1
       - name: Falhar se o boletim não saiu
         if: steps.pipeline.outputs.codigo == '2'
         run: |
@@ -259,6 +291,9 @@ jobs:
       - name: Contas (senhas, sessões, recuperação)
         working-directory: plataforma
         run: python testar_contas.py
+      - name: Dados frescos (pedido de actualização ao GitHub)
+        working-directory: plataforma
+        run: python testar_actualizar.py
       - name: Alertas no WhatsApp
         working-directory: plataforma
         run: python testar_alertas.py
@@ -372,6 +407,7 @@ jobs:
 # e a primeira pessoa a seguir fica à espera. De 4 em 4 horas, o GitHub abre a plataforma num navegador
 # (o Chrome que já vem nos servidores do GitHub) e, se estiver a dormir, acorda-a.
 # Se a plataforma não abrir em 10 minutos, este processo falha e o GitHub avisa por email.
+# Também vigia o boletim: se tiver mais de 4 horas e nenhum estiver a correr, pede um novo logo.
 name: Manter a plataforma acordada
 
 on:
@@ -381,6 +417,7 @@ on:
 
 permissions:
   contents: read
+  actions: write                # para pedir um boletim novo quando o publicado está velho
 
 concurrency:
   group: manter-acordada
@@ -393,7 +430,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts      # só o script da visita: o repositório inteiro tem os workshops e os notebooks
+          sparse-checkout: |            # só o script da visita e o estado do boletim: o repositório inteiro tem os workshops e os notebooks
+            scripts
+            plataforma/dados/boletim
+      - name: Boletim velho? Pedir um novo
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
+        run: |
+          IDADE=$(python3 -c "import json, datetime; e = datetime.datetime.fromisoformat(json.load(open('plataforma/dados/boletim/estado.json'))['emitido_utc']); print(round((datetime.datetime.now(datetime.timezone.utc) - e).total_seconds() / 3600, 1))")
+          ESTADO=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow boletim_diario.yml --limit 1 --json status --jq '.[0].status')
+          echo "O boletim publicado tem $IDADE horas; o último processo do boletim está: $ESTADO"
+          if python3 -c "import sys; sys.exit(0 if float('$IDADE') > 4 else 1)" && [ "$ESTADO" != "in_progress" ] && [ "$ESTADO" != "queued" ]; then
+            gh workflow run boletim_diario.yml --repo "$GITHUB_REPOSITORY" --ref main && echo "Pedido um boletim novo."
+          fi
       - name: Abrir a plataforma
         run: python3 scripts/manter_acordada.py --url "{cfg['publication']['app_url']}" --navegador chrome --minutos 10
 """)

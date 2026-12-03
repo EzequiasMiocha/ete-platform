@@ -2,6 +2,7 @@
 # e a primeira pessoa a seguir fica à espera. De 4 em 4 horas, o GitHub abre a plataforma num navegador
 # (o Chrome que já vem nos servidores do GitHub) e, se estiver a dormir, acorda-a.
 # Se a plataforma não abrir em 10 minutos, este processo falha e o GitHub avisa por email.
+# Também vigia o boletim: se tiver mais de 4 horas e nenhum estiver a correr, pede um novo logo.
 name: Manter a plataforma acordada
 
 on:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: write                # para pedir um boletim novo quando o publicado está velho
 
 concurrency:
   group: manter-acordada
@@ -23,6 +25,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts      # só o script da visita: o repositório inteiro tem os workshops e os notebooks
+          sparse-checkout: |            # só o script da visita e o estado do boletim: o repositório inteiro tem os workshops e os notebooks
+            scripts
+            plataforma/dados/boletim
+      - name: Boletim velho? Pedir um novo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IDADE=$(python3 -c "import json, datetime; e = datetime.datetime.fromisoformat(json.load(open('plataforma/dados/boletim/estado.json'))['emitido_utc']); print(round((datetime.datetime.now(datetime.timezone.utc) - e).total_seconds() / 3600, 1))")
+          ESTADO=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow boletim_diario.yml --limit 1 --json status --jq '.[0].status')
+          echo "O boletim publicado tem $IDADE horas; o último processo do boletim está: $ESTADO"
+          if python3 -c "import sys; sys.exit(0 if float('$IDADE') > 4 else 1)" && [ "$ESTADO" != "in_progress" ] && [ "$ESTADO" != "queued" ]; then
+            gh workflow run boletim_diario.yml --repo "$GITHUB_REPOSITORY" --ref main && echo "Pedido um boletim novo."
+          fi
       - name: Abrir a plataforma
         run: python3 scripts/manter_acordada.py --url "https://ete-platform.streamlit.app" --navegador chrome --minutos 10

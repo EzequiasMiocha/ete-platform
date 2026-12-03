@@ -21,6 +21,7 @@ from ete import water_quality as W
 
 cfg = config.load_config()
 folder = config.path(cfg, "water_quality")
+CARIMBO = folder / "ultima_verificacao.txt"      # when the images were last checked: the date of a file is no use on GitHub (every checkout is new)
 this_year = date.today().year
 for sensor, first in (("sentinel2", 2017), ("landsat89", 2013)):
     for year in range(first, this_year + 1):
@@ -42,4 +43,7 @@ try:
     platform.refresh_water_colour(cfg)
 except Exception as erro:                       # o mapa nunca impede a actualização das séries
     print(f"mapa da cor da água: não foi possível actualizar ({erro})", flush=True)
+from datetime import datetime, timezone
+
+CARIMBO.write_text(datetime.now(timezone.utc).isoformat(timespec="seconds") + "\n")
 print("concluído")

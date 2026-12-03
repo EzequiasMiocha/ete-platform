@@ -6,8 +6,8 @@ Projecto Eyes to Earth. Para quem publica e mantém a plataforma (a equipa técn
 
 ```
    GitHub (repositório ete-platform)
-   ├── todos os dias às 05:15: faz a previsão, o boletim, a mensagem e a página
-   │   e guarda tudo no próprio repositório              (GitHub Actions, grátis)
+   ├── de 3 em 3 horas: previsão, modelos, boletim, mensagem, página, alertas e,
+   │   uma vez por dia, as imagens de satélite da cor da água  (GitHub Actions, grátis)
    ├── plataforma/  ──────────►  aplicação Streamlit     (Streamlit Community Cloud, grátis)
    └── docs/index.html  ──────►  página leve do boletim  (GitHub Pages, grátis)
 ```
@@ -16,8 +16,44 @@ Projecto Eyes to Earth. Para quem publica e mantém a plataforma (a equipa técn
 - **A aplicação** actualiza-se sozinha sempre que o repositório muda.
 - **A página leve** é a reserva: abre com pouca rede e não adormece. Se o boletim tiver mais
   de 36 horas, tanto a página como a aplicação dizem "previsão indisponível", nunca verde.
-- **O computador do projecto** só é preciso para o que usa o Earth Engine: as imagens de cor
-  da água (uma vez por semana) e o Módulo Q (uma vez por mês).
+- **O computador do projecto** só é preciso para o Módulo Q (uma vez por mês) e para os mapas
+  mensais de radar. As imagens da cor da água correm no GitHub quando há a conta de serviço (em baixo).
+
+## Dados sempre frescos (desde 3/12/2026)
+
+O GitHub corre os processos marcados quando tem tempo livre: em Novembro de 2026 o boletim marcado
+para as 05:15 saiu entre as 12:30 e as 16:00, e no dia 2 de Dezembro não saiu. Por isso há três redes:
+
+1. **O boletim corre de 3 em 3 horas** (minuto 17). Cada corrida demora cerca de um minuto e meio e vai
+   sempre buscar as previsões novas (caudal GloFAS, chuva ECMWF). Correr mais vezes não repete alertas
+   no WhatsApp (o envio guarda quando avisou).
+2. **A visita que mantém a plataforma acordada** (de 4 em 4 horas) vê a idade do boletim: com mais de 4 horas,
+   e nenhum a correr, pede um novo logo.
+3. **A própria plataforma**, quando alguém entra e o boletim tem mais de 4 horas, pede ao GitHub um boletim
+   novo e diz à pessoa que os dados estão a ser actualizados (precisa do segredo `GITHUB_TOKEN_ACTUALIZAR`).
+
+Os modelos (alerta, turbidez, cor da água prevista) correm em cada boletim. Não correm a cada visita: os
+dados de que dependem só mudam algumas vezes por dia (o GloFAS uma vez por dia, a chuva do ECMWF quatro
+vezes, o Sentinel-2 a cada 5 dias, com nuvens), por isso a cada visita dariam o mesmo resultado, a página
+demoraria minutos a abrir e o servidor gratuito do Streamlit (1 GB) podia ir abaixo.
+
+**Segredos para isto (uma vez):**
+
+- `EE_SERVICE_ACCOUNT_KEY` e `EE_PROJECT` (segredos do GitHub), para as imagens de satélite:
+  1. console.cloud.google.com, no projecto do Earth Engine: IAM e administração > Contas de serviço > Criar.
+     Nome `ete-github`. Funções: **Earth Engine Resource Viewer** e **Service Usage Consumer**.
+  2. Na conta criada: Chaves > Adicionar chave > JSON. Descarrega um ficheiro.
+  3. Em code.earthengine.google.com/register (ou nas definições do projecto do Earth Engine), confirmar que o
+     projecto está registado para uso não comercial; as contas de serviço do projecto ficam com acesso.
+  4. No GitHub: `EE_SERVICE_ACCOUNT_KEY` = o conteúdo inteiro do ficheiro JSON; `EE_PROJECT` = o ID do projecto.
+     Depois apagar o ficheiro do computador.
+- `GITHUB_TOKEN_ACTUALIZAR` (segredo do Streamlit), para a plataforma pedir um boletim quando alguém entra:
+  github.com > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate.
+  Repositório: só `ete-platform`. Permissões: **Actions: Read and write** e mais nenhuma. Prazo: o mais longo
+  que o GitHub deixar (e renová-lo antes de acabar). Colar nos segredos da aplicação no Streamlit.
+
+Sem estes segredos nada se estraga: o boletim corre na mesma de 3 em 3 horas; só as imagens ficam à espera do
+computador do projecto e a plataforma não pede boletins.
 
 ## Publicar pela primeira vez (cerca de 20 minutos)
 

@@ -35,11 +35,23 @@ UNSCALED_BANDS = ("n_obs", "label_mode")
 # -----------------------------------------------------------------------------
 
 def init(cfg: dict) -> None:
-    """Initialise Earth Engine (run `earthengine authenticate` once beforehand)."""
-    project = cfg["gee"]["project"]
+    """Initialise Earth Engine (run `earthengine authenticate` once beforehand).
+
+    On a server with no person to log in (the daily run on GitHub), EE_SERVICE_ACCOUNT_KEY holds the JSON key
+    of a Google Cloud service account registered for Earth Engine; its project is used when EE_PROJECT is empty."""
+    import json
+    import os
+
+    chave = os.environ.get("EE_SERVICE_ACCOUNT_KEY", "").strip()
+    project = cfg["gee"]["project"] or (json.loads(chave).get("project_id") if chave else None)
     if not project:
         raise RuntimeError("Set EE_PROJECT in the .env file (Google Cloud project with Earth Engine).")
     url = HIGH_VOLUME_URL if cfg["gee"].get("high_volume", True) else None
+    if chave:
+        credenciais = ee.ServiceAccountCredentials(json.loads(chave)["client_email"], key_data=chave)
+        retry(lambda: ee.Initialize(credenciais, project=project, opt_url=url), tries=4, wait=5)
+        ee.data.setDeadline(180_000)
+        return
     try:
         # a slow or busy network can make the first attempt fail: try a few times first
         retry(lambda: ee.Initialize(project=project, opt_url=url), tries=4, wait=5)
