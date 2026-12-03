@@ -1,11 +1,11 @@
 {
- "executado_utc": "2026-12-03T18:48:18+00:00",
+ "executado_utc": "2026-12-03T18:52:39+00:00",
  "codigo_de_saida": 0,
  "passos": [
   {
    "passo": "imagens",
    "estado": "saltado",
-   "detalhe": "última actualização há inf dias",
+   "detalhe": "feitas no computador do projecto (no GitHub precisam da conta de serviço do Earth Engine)",
    "segundos": 0
   },
   {
@@ -18,7 +18,7 @@
    "passo": "previsao",
    "estado": "ok",
    "detalhe": "",
-   "segundos": 4.4
+   "segundos": 4.6
   },
   {
    "passo": "pacote",
@@ -36,7 +36,7 @@
    "passo": "whatsapp",
    "estado": "não configurado",
    "detalhe": "nível verde: sem alerta · WhatsApp não configurado (faltam WHATSAPP_TOKEN e WHATSAPP_PHONE_ID); enviadas 0, perguntas de boas-vindas 0, disseram SIM 0, por responder 0",
-   "segundos": 0.3
+   "segundos": 0.2
   }
  ]
 }
