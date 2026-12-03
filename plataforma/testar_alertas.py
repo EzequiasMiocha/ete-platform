@@ -378,6 +378,34 @@ check("tabela antiga sem as colunas novas: a inscrição guarda-se na mesma",
       I.inscrever("84 666 7777", "Machubo", "pt", "Teresa Nhaca", True, destino=I.BaseSupabase("https://exemplo.supabase.co", "k", sessao=antigo))[0] == "ok"
       and len(antigo.linhas) == 1 and "confirmacao" not in antigo.linhas[0] and any(p[0] == "RECUSADO" for p in antigo.pedidos), str(antigo.pedidos))
 
+# ----------------------------------------------------------------------------- the test phase (only the team's numbers, 3/12/2026)
+import os
+
+base_teste = I.BaseSQLite(pasta / "fase_de_teste.db")
+I.inscrever("84 100 0001", "Machubo", "pt", "Equipa Um", True, destino=base_teste)
+I.inscrever("84 100 0002", "Machubo", "pt", "Publico Dois", True, destino=base_teste)
+os.environ["WHATSAPP_NUMEROS_TESTE"] = "+258 84 100 0001, 82 999 0000 ;"
+check("fase de teste: a lista lê-se com espaços, + e vírgulas", I.numeros_de_teste() == {"258841000001", "258829990000"}, str(I.numeros_de_teste()))
+meta = MetaFalsa()
+api = A.EnvioAPI("token-de-teste", "123456")
+api.requests = meta
+check("fase de teste: a pergunta sai para um número da equipa", A.pergunta_agora("258841000001", loja=base_teste, envio=api)[0])
+check("fase de teste: não sai para os outros, e a inscrição fica intacta", A.pergunta_agora("258841000002", loja=base_teste, envio=api) == (False, "fase de teste")
+      and next(p for p in base_teste.listar() if p["telefone"] == "258841000002")["boas_vindas_utc"] == "")
+responder("258841000001", "sim", base_teste)
+base_teste.actualizar(next(p for p in base_teste.listar() if p["telefone"] == "258841000002")["id"], {"confirmacao": "sim", "boas_vindas_utc": "2026-11-01"})
+gravador = Gravador()
+A.ESTADO.unlink(missing_ok=True)
+resumo = A.executar(loja=base_teste, envio=gravador, boletim=boletim("laranja"), gravar_estado=False, publicar=False)
+check("fase de teste: o alerta só vai para a equipa (mesmo a quem disse SIM antes)", [n for n, *_ in gravador.enviadas] == ["258841000001"]
+      and resumo["fase_de_teste"] and resumo["a_espera_da_abertura"] == 1, str(resumo))
+del os.environ["WHATSAPP_NUMEROS_TESTE"]
+base_teste.actualizar(next(p for p in base_teste.listar() if p["telefone"] == "258841000002")["id"], {"confirmacao": "pendente", "boas_vindas_utc": ""})
+gravador = Gravador()
+A.executar(loja=base_teste, envio=gravador, boletim=boletim("verde"), gravar_estado=False, publicar=False)
+check("ao abrir (sem a lista), quem esperava recebe a pergunta na corrida seguinte", [(n, t) for n, t, *_ in gravador.enviadas] == [("258841000002", "pergunta")]
+      and I.numeros_de_teste() is None and I.pode_receber("258841000002"))
+
 # the templates as the Meta API takes them, and the base texts of the function (generated from this code)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import modelos_whatsapp as M  # noqa: E402

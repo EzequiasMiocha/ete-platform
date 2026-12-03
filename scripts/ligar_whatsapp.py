@@ -79,6 +79,12 @@ def definicoes() -> None:
           "Sem ele, os modelos com imagem (alerta e fim) submetem-se à mão no WhatsApp Manager.")
     linha(d("ETE_SUBSCRITORES").lower() == "supabase" or bool(os.environ.get("GITHUB_ACTIONS")), "ETE_SUBSCRITORES=supabase",
           "No .env: ETE_SUBSCRITORES=supabase (no GitHub já está no processo).")
+    teste = I.numeros_de_teste()
+    if teste is None:
+        print("        fase: aberto a todos (WHATSAPP_NUMEROS_TESTE vazio)")
+    else:
+        linha(bool(teste) or False, f"fase de teste: só {len(teste)} número(s) recebem mensagens (WHATSAPP_NUMEROS_TESTE)",
+              "WHATSAPP_NUMEROS_TESTE não tem nenhum número válido: escrever os números separados por vírgulas, por exemplo 258841234567, 258821234567.")
 
 
 # ----------------------------------------------------------------------------- 2. the database
@@ -228,7 +234,8 @@ def main() -> int:
     if a.publicar_textos or a.tudo:
         publicar_textos()
     print("\nStreamlit (não se pode verificar daqui): nos segredos da app (share.streamlit.io > Settings > Secrets) têm de estar")
-    print("  ETE_SUBSCRITORES, SUPABASE_URL, SUPABASE_SERVICE_KEY, WHATSAPP_TOKEN e WHATSAPP_PHONE_ID (a pergunta sai no momento da inscrição).")
+    print("  ETE_SUBSCRITORES, SUPABASE_URL, SUPABASE_SERVICE_KEY, WHATSAPP_TOKEN e WHATSAPP_PHONE_ID (a pergunta sai no momento da inscrição),")
+    print("  e, durante a fase de teste, WHATSAPP_NUMEROS_TESTE igual ao do GitHub.")
     if falta:
         print(f"\nFalta {len(falta)} coisa(s), por esta ordem:")
         for i, f in enumerate(dict.fromkeys(falta), 1):

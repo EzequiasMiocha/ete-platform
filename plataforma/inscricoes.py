@@ -253,6 +253,23 @@ def confirmadas(registos: list[dict]) -> list[dict]:
     return [r for r in activas(registos) if confirmacao(r) == "sim"]
 
 
+def numeros_de_teste() -> set[str] | None:
+    """The test phase (since 3/12/2026): Meta's free test number only reaches up to 5 chosen numbers, so while
+    WHATSAPP_NUMEROS_TESTE is set (in the Streamlit and GitHub secrets: the team's numbers, separated by commas)
+    only those numbers get messages. Everybody else can sign up and is kept: they get the welcome question
+    when the setting is removed (the next morning run sends it). None = open to everybody."""
+    bruto = definicao("WHATSAPP_NUMEROS_TESTE").strip()
+    if not bruto:
+        return None
+    return {n for n in (normalizar_telefone(parte) for parte in re.split(r"[,;\n]+", bruto)) if n}
+
+
+def pode_receber(numero: str) -> bool:
+    """Can WhatsApp messages go to this number now? Always, except during the test phase."""
+    teste = numeros_de_teste()
+    return teste is None or numero in teste
+
+
 def inscrever(telefone: str, lugar: str, lingua: str, nome: str = "", consentimento: bool = False, destino=None,
               sexo: str = "", faixa_etaria: str = "", profissao: str = "") -> tuple[str, str]:
     """Add a person. Returns (result, phone shown back): result is 'ok', 'ja_inscrito', 'actualizado',

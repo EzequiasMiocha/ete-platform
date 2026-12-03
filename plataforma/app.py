@@ -949,6 +949,11 @@ def formulario_inscricao(chave: str) -> bool:
             enviada, _ = alertas_whatsapp.pergunta_agora(inscricoes.normalizar_telefone(telefone) or "")
         except Exception:
             enviada = False
+        if not inscricoes.pode_receber(inscricoes.normalizar_telefone(telefone) or ""):     # test phase: kept for the opening
+            T.card(t("Pronto! A sua inscrição está guardada."), "<p>" + t("Os alertas no WhatsApp estão em fase de teste: por agora só alguns números da equipa recebem mensagens. "
+                   "Quando o serviço abrir, recebe no WhatsApp a mensagem «Bem-vindo(a) ao ETE», com uma pergunta: quer receber as notificações para os próximos dias?")
+                   + "</p>", "WhatsApp", "suave")
+            return True
         if resultado == "actualizado":                    # already receiving (answered SIM): only the details changed
             T.card(t("Pronto! Os seus dados foram actualizados."), "<p>" + t("Vamos escrever para <b>{numero}</b> só quando houver perigo de cheia, e quando o perigo passar.",
                                                                              numero=numero) + "</p>", "WhatsApp", "suave")
@@ -1029,6 +1034,9 @@ def pagina_alertas() -> None:
     with esquerda:
         with st.container(key="caixa_inscricao"):
             T.subtitle("Quero receber os alertas")
+            if inscricoes.numeros_de_teste() is not None:
+                T.note("Em fase de teste: por agora só alguns números da equipa recebem as mensagens. Pode inscrever-se na mesma: "
+                       "a mensagem de boas-vindas chega quando o serviço abrir.", "neutra")
             formulario_inscricao("pagina")
     with direita:
         T.subtitle("A conversa no WhatsApp, logo a seguir à inscrição")
@@ -1997,6 +2005,9 @@ def a_minha_conta(conta: dict) -> None:
                 if resposta == "sim":
                     T.card(t("Está inscrito"), "<p>" + t("Os alertas vão para o número {numero}, em nome de {nome}.", numero=numero,
                                                          nome=T.html_escape(inscrita.get("nome") or conta["nome"])) + "</p>", "WhatsApp", "suave")
+                elif not inscricoes.pode_receber(telefone):
+                    T.card(t("Inscrição guardada"), "<p>" + t("Os alertas no WhatsApp estão em fase de teste. Quando o serviço abrir, o número {numero} recebe a mensagem «Bem-vindo(a) ao ETE».",
+                                                              numero=numero) + "</p>", "WhatsApp", "suave")
                 elif resposta == "pendente":
                     T.card(t("Falta responder no WhatsApp"), "<p>" + t("No WhatsApp do número {numero}, responda <b>SIM</b> à mensagem «Bem-vindo(a) ao ETE» para começar a receber as notificações.",
                                                                        numero=numero) + "</p>", "WhatsApp", "suave")

@@ -297,6 +297,19 @@ for lingua, cabecalho, botoes, resposta in (("pt", "Bem-vindo(a) ao ETE", ("Sim"
            f"<div class='cabecalho'>{cabecalho}</div>" in texto and all(f"<span>↩</span>{b}</div>" in texto for b in botoes)
            and "class='bolha pessoa'" in texto and f"<div class='texto'>{resposta}" in texto)
 
+# the test phase (Meta's test number reaches only the team's numbers): the page says so and sign-ups are kept for the opening
+os.environ["WHATSAPP_NUMEROS_TESTE"] = "82 000 0000"
+app = open_page("alertas")
+report("Fase de teste: a página Alertas avisa que por agora só a equipa recebe", app, "Em fase de teste" in page_text(app))
+app.text_input(key="pagina_telefone").input("84 555 1212")
+app.text_input(key="pagina_nome").input("Rosa Matsinhe")
+app.selectbox(key="pagina_lugar").set_value("Machubo")
+app.checkbox(key="pagina_aceito").check()
+submit(app, "Quero receber")
+report("Fase de teste: a inscrição fica guardada e a página diz que a mensagem chega quando o serviço abrir", app,
+       "A sua inscrição está guardada" in page_text(app) and any(r["telefone"] == "258845551212" and r["boas_vindas_utc"] == "" for r in rows()))
+del os.environ["WHATSAPP_NUMEROS_TESTE"]
+
 # accounts: open one, the recovery code once, sign out, a wrong password, sign in, the details in the sign-up form, alerts, delete
 import contas
 

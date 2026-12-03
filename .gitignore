@@ -3,7 +3,7 @@ __pycache__/
 .env
 .venv/
 .ipynb_checkpoints/
-.streamlit/secrets.toml
+secrets.toml
 # telefones das pessoas inscritas nos alertas: nunca no repositório
 data/private/
 # ambiente Python local do Workshop 2, zips de distribuição, lista de participantes

@@ -176,6 +176,47 @@ A página **Alertas** da plataforma mostra a conversa exactamente como chega (a 
 pessoa e a resposta), com os números de hoje. No envio assistido (sem API) o texto leva as ligações escritas no fim e a página
 da equipa mostra o cartão ao lado de cada mensagem, para o anexar à mão.
 
+## Testar de graça, na plataforma publicada (número de teste da Meta)
+
+Antes de abrir ao público, a conversa inteira testa-se na própria plataforma publicada, sem pagar nada e
+sem cartão: a Meta dá um número de teste que só envia para até 5 números escolhidos; o Supabase, o GitHub
+e o Streamlit são gratuitos. Durante o teste o segredo `WHATSAPP_NUMEROS_TESTE` tem os números da equipa
+(os mesmos da lista da Meta): só eles recebem mensagens. Quem mais se inscrever fica guardado, a página
+diz-lhe que o serviço está em fase de teste, e recebe a pergunta das boas-vindas quando o serviço abrir.
+
+1. **Supabase:** conta e projecto; SQL Editor com `subscritores.sql`; copiar o Project URL, a chave
+   service_role e um Access Token (passo A da secção seguinte).
+2. **Meta:** developers.facebook.com > criar app (Business) > juntar WhatsApp. Em WhatsApp > API Setup estão o
+   número de teste, o Phone number ID e o WhatsApp Business Account ID; em «To», juntar o seu número
+   (e até mais 4) e confirmar com o código. App ID e App secret: App settings > Basic.
+3. **Token permanente (grátis):** business.facebook.com > Settings > System users > Add (Admin) > Assign assets
+   (a app e a conta do WhatsApp) > Generate token, sem prazo, com `whatsapp_business_messaging` e
+   `whatsapp_business_management`.
+4. **Palavra de verificação:** `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`.
+5. **Segredos do GitHub:** os nove da lista do passo C da secção seguinte e mais `WHATSAPP_NUMEROS_TESTE`
+   (os números da equipa, separados por vírgulas, por exemplo `258841234567, 258821234567`).
+6. **Segredos do Streamlit** (share.streamlit.io > a app > Settings > Secrets):
+   ```
+   ETE_SUBSCRITORES = "supabase"
+   SUPABASE_URL = "..."
+   SUPABASE_SERVICE_KEY = "..."
+   WHATSAPP_TOKEN = "..."
+   WHATSAPP_PHONE_ID = "..."
+   WHATSAPP_NUMEROS_TESTE = "258841234567, 258821234567"
+   ```
+7. **GitHub > Actions:** «Função das respostas do WhatsApp» (o fim do registo diz o endereço do webhook); na app da
+   Meta, WhatsApp > Configuration > Webhook: esse endereço e a palavra, Verify and save, e subscrever `messages`;
+   depois «Ligar o WhatsApp» > tudo, e «verificar» até os modelos estarem aprovados.
+8. **Testar em https://ete-platform.streamlit.app/?p=alertas:** inscrever um número da equipa; no WhatsApp: Sim,
+   «olá», SAIR, «olá», Não. No Supabase (Table Editor > subscritores) a coluna `confirmacao` muda a cada resposta.
+   Inscrever também um número que não está na lista: a página diz «fase de teste» e não chega nada.
+
+**Abrir ao público:** apagar `WHATSAPP_NUMEROS_TESTE` no GitHub e no Streamlit, trocar o número de teste por um
+número próprio (e juntar um meio de pagamento na Meta). Na manhã seguinte, quem se inscreveu durante o teste
+recebe a pergunta.
+
+Nunca escrever tokens, chaves ou o App secret em mensagens, conversas ou ficheiros do repositório.
+
 ## Pôr a funcionar (go-live), passo a passo
 
 O código já está todo no repositório. O que falta são contas e chaves que só o responsável do projecto
@@ -199,7 +240,7 @@ pode criar (pedem identificação). Depois de cada passo, o assistente diz se fi
 **C. Segredos**
 - GitHub (Settings > Secrets and variables > Actions > New repository secret):
   `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_APP_ID`, `META_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
-  `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ACCESS_TOKEN`.
+  `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ACCESS_TOKEN` (e, só durante a fase de teste, `WHATSAPP_NUMEROS_TESTE`).
 - Streamlit (share.streamlit.io > a app > Settings > Secrets), para a pergunta sair no momento da inscrição:
   ```
   ETE_SUBSCRITORES = "supabase"

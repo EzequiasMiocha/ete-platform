@@ -101,7 +101,8 @@ ONLY_IF_MISSING = [
 NEWER_WINS = [("data/raw/water_quality", "data/raw/water_quality", "*.csv")]
 # Never copied: caches, the workshop's local Python environment, the screenshot sessions and browser profile, the list of
 # workshop participants (privacy), the zips handed out on the day, logs
-SKIP = {"__pycache__", ".ipynb_checkpoints", "cache", "jupyter_env", "capturas", ".perfil_firefox", "participantes.csv"}
+SKIP = {"__pycache__", ".ipynb_checkpoints", "cache", "jupyter_env", "capturas", ".perfil_firefox", "participantes.csv",
+        "secrets.toml", ".env"}          # keys never leave this computer, wherever they are
 SKIP_SUFFIX = {".zip", ".log", ".pyc"}
 
 
@@ -161,11 +162,12 @@ app_packages = ["streamlit", "folium", "streamlit-folium", "pandas", "requests",
 (TARGET / "plataforma" / "requirements.txt").write_text("# o que a aplicação precisa para correr (o boletim diário usa o requirements.txt da raiz)\n"
                                                          + "\n".join(f"{p}=={metadata.version(p)}" for p in app_packages) + "\n")
 
-(TARGET / ".gitignore").write_text("__pycache__/\n*.pyc\n.env\n.venv/\n.ipynb_checkpoints/\n.streamlit/secrets.toml\n# telefones das pessoas inscritas nos alertas: nunca no repositório\ndata/private/\n"
+(TARGET / ".gitignore").write_text("__pycache__/\n*.pyc\n.env\n.venv/\n.ipynb_checkpoints/\nsecrets.toml\n# telefones das pessoas inscritas nos alertas: nunca no repositório\ndata/private/\n"
                                    "# ambiente Python local do Workshop 2, zips de distribuição, lista de participantes\njupyter_env/\n*.zip\nparticipantes.csv\n")
 (TARGET / ".env.example").write_text("# Só é preciso para actualizar as imagens de cor da água (Earth Engine). O boletim diário não usa.\nEE_PROJECT=\n"
                                      "# Alertas no WhatsApp (ver guias/alertas_whatsapp.md)\nWHATSAPP_TOKEN=\nWHATSAPP_PHONE_ID=\nWHATSAPP_WABA_ID=\nWHATSAPP_APP_ID=\n"
-                                     "WHATSAPP_VERIFY_TOKEN=\nMETA_APP_SECRET=\nETE_SUBSCRITORES=sqlite\nSUPABASE_URL=\nSUPABASE_SERVICE_KEY=\n")
+                                     "WHATSAPP_VERIFY_TOKEN=\nMETA_APP_SECRET=\n# fase de teste: só estes números recebem mensagens (separados por vírgulas); vazio = todos\n"
+                                     "WHATSAPP_NUMEROS_TESTE=\nETE_SUBSCRITORES=sqlite\nSUPABASE_URL=\nSUPABASE_SERVICE_KEY=\n")
 python = f"{sys.version_info.major}.{sys.version_info.minor}"
 
 (TARGET / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
@@ -203,6 +205,7 @@ jobs:
         env:                      # segredos do repositório (Settings > Secrets and variables > Actions); sem eles, os alertas não saem
           WHATSAPP_TOKEN: ${{{{ secrets.WHATSAPP_TOKEN }}}}
           WHATSAPP_PHONE_ID: ${{{{ secrets.WHATSAPP_PHONE_ID }}}}
+          WHATSAPP_NUMEROS_TESTE: ${{{{ secrets.WHATSAPP_NUMEROS_TESTE }}}}   # fase de teste: só estes números recebem (apagar para abrir a todos)
           ETE_SUBSCRITORES: supabase
           SUPABASE_URL: ${{{{ secrets.SUPABASE_URL }}}}
           SUPABASE_SERVICE_KEY: ${{{{ secrets.SUPABASE_SERVICE_KEY }}}}
@@ -357,6 +360,7 @@ jobs:
           WHATSAPP_WABA_ID: ${{{{ secrets.WHATSAPP_WABA_ID }}}}
           WHATSAPP_APP_ID: ${{{{ secrets.WHATSAPP_APP_ID }}}}
           WHATSAPP_VERIFY_TOKEN: ${{{{ secrets.WHATSAPP_VERIFY_TOKEN }}}}
+          WHATSAPP_NUMEROS_TESTE: ${{{{ secrets.WHATSAPP_NUMEROS_TESTE }}}}
           ETE_SUBSCRITORES: supabase
           SUPABASE_URL: ${{{{ secrets.SUPABASE_URL }}}}
           SUPABASE_SERVICE_KEY: ${{{{ secrets.SUPABASE_SERVICE_KEY }}}}

@@ -581,7 +581,8 @@ def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None
              publicar: bool = True) -> dict:
     """Decide, write and send. Returns a summary without any phone number.
     The alerts go only to the people who answered SIM; whoever signed up and has not had the welcome
-    question yet gets it now; whoever answered NÃO gets nothing. With gravar_estado=False (the dry run)
+    question yet gets it now; whoever answered NÃO gets nothing. In the test phase (WHATSAPP_NUMEROS_TESTE)
+    only the team's numbers are considered; the others wait, untouched, for the opening. With gravar_estado=False (the dry run)
     nothing is written: neither the record of the alerts nor the people's rows."""
     import leitor
 
@@ -593,7 +594,7 @@ def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None
     estado = ler_estado()
     decisao, motivo = decidir(boletim, estado, niveis, lembrar_dias)
     resumo = {"decisao": decisao or "nada", "motivo": motivo, "enviadas": 0, "falharam": 0, "boas_vindas": 0, "confirmadas": 0, "por_responder": 0,
-              "modo": "", "ficheiro": "", "conversa": "", "erros": []}
+              "fase_de_teste": inscricoes.numeros_de_teste() is not None, "a_espera_da_abertura": 0, "modo": "", "ficheiro": "", "conversa": "", "erros": []}
     envio = envio if envio is not None else remetente()
     if envio is None:
         resumo["modo"] = "não configurado"
@@ -602,6 +603,8 @@ def executar(niveis: list[str] | None = None, lembrar_dias: float = 2, loja=None
     resumo["modo"] = envio.modo
     loja = loja or inscricoes.loja()
     todas = inscricoes.activas(loja.listar())
+    resumo["a_espera_da_abertura"] = sum(1 for p in todas if not inscricoes.pode_receber(p["telefone"]))
+    todas = [p for p in todas if inscricoes.pode_receber(p["telefone"])]        # test phase: only the team's numbers
     pessoas = [p for p in todas if inscricoes.confirmacao(p) == "sim"]
     resumo["confirmadas"] = len(pessoas)
     resumo["por_responder"] = sum(1 for p in todas if inscricoes.confirmacao(p) == "pendente")
@@ -666,6 +669,8 @@ def pergunta_agora(numero: str, loja=None, envio=None, **_) -> tuple[bool, str]:
     pessoa = next((p for p in inscricoes.activas(loja.listar()) if p["telefone"] == numero), None)
     if pessoa is None:
         return False, "não encontrado"
+    if not inscricoes.pode_receber(numero):
+        return False, "fase de teste"                     # kept: the question goes when the service opens
     if inscricoes.confirmacao(pessoa) == "sim":
         return False, "já confirmou"
     if pessoa.get("boas_vindas_utc"):

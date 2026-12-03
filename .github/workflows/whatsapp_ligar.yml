@@ -34,6 +34,7 @@ jobs:
           WHATSAPP_WABA_ID: ${{ secrets.WHATSAPP_WABA_ID }}
           WHATSAPP_APP_ID: ${{ secrets.WHATSAPP_APP_ID }}
           WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          WHATSAPP_NUMEROS_TESTE: ${{ secrets.WHATSAPP_NUMEROS_TESTE }}
           ETE_SUBSCRITORES: supabase
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
