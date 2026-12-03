@@ -62,7 +62,8 @@ elif NO_GITHUB:
 else:
     age_days = (time.time() - files[-1].stat().st_mtime) / 86400 if files else float("inf")
 if "--sem-imagens" in sys.argv or (offline and "--imagens" not in sys.argv):
-    record("imagens", "saltado", f"última actualização há {age_days:.0f} dias")
+    record("imagens", "saltado", f"última verificação há {age_days:.0f} dias" if age_days != float("inf")
+           else "feitas no computador do projecto (no GitHub precisam da conta de serviço do Earth Engine)")
 elif age_days < IMAGES_EVERY_DAYS and "--imagens" not in sys.argv:
     record("imagens", "em dia", f"última actualização há {age_days:.0f} dias")
 else:
