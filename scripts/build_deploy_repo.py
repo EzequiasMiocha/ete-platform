@@ -203,6 +203,9 @@ on:
   schedule:
     - cron: "17 */3 * * *"      # 00:17, 03:17, 06:17, ... UTC (mais 2 horas em Maputo); minuto 17: longe da hora cheia, quando o GitHub está mais carregado
   workflow_dispatch:
+  push:                         # pedido a partir de um computador: python scripts/pedir_boletim.py (o GitHub às vezes salta as horas marcadas)
+    branches: [main]
+    paths: ["pedidos/boletim.txt"]
 
 permissions:
   contents: write               # o boletim é guardado no próprio repositório
@@ -266,7 +269,7 @@ name: Testes
 
 on:
   push:
-    paths-ignore: ["docs/**", "data/**", "documentation/**", "plataforma/dados/boletim/**", "plataforma/dados/series/**",
+    paths-ignore: ["docs/**", "data/**", "documentation/**", "plataforma/dados/boletim/**", "plataforma/dados/series/**", "pedidos/**",
                    "workshops/**", "notebooks/**", "reports/**", "guias/**", "qgis/**", "servidor/**", "logos/**", "README.md"]
   pull_request:
   workflow_dispatch:
