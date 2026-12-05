@@ -1,6 +1,6 @@
 # Boletim ETE - Rio Incomáti, Marracuene
 
-**Emitido:** 2026-12-04 20:51 UTC · **Válido até:** 14/12
+**Emitido:** 2026-12-05 02:55 UTC · **Válido até:** 15/12
 
 ## Nível VERDE nos próximos 10 dias: nenhum cenário prevê cheia no Incomáti em Marracuene.
 
@@ -10,21 +10,21 @@
 
 | Dia | Alerta | Alerta possível | Caudal previsto (m³/s) | Cenários acima do limite laranja | Chuva 7 dias na bacia (mm) |
 |---|---|---|---|---|---|
-| 04/12 | verde | verde | 11 (11 a 12) | 0 % | 10 |
-| 05/12 | verde | verde | 10 (10 a 10) | 0 % | 6 |
-| 06/12 | verde | verde | 9 (8 a 9) | 0 % | 7 |
-| 07/12 | verde | verde | 7 (7 a 8) | 0 % | 7 |
-| 08/12 | verde | verde | 6 (6 a 7) | 0 % | 7 |
-| 09/12 | verde | verde | 5 (5 a 6) | 0 % | 7 |
-| 10/12 | verde | verde | 5 (5 a 9) | 0 % | 7 |
-| 11/12 | verde | verde | 6 (5 a 12) | 0 % | 6 |
+| 05/12 | verde | verde | 10 (10 a 10) | 0 % | 5 |
+| 06/12 | verde | verde | 9 (8 a 9) | 0 % | 5 |
+| 07/12 | verde | verde | 7 (7 a 8) | 0 % | 5 |
+| 08/12 | verde | verde | 6 (6 a 7) | 0 % | 5 |
+| 09/12 | verde | verde | 5 (5 a 6) | 0 % | 6 |
+| 10/12 | verde | verde | 5 (5 a 9) | 0 % | 5 |
+| 11/12 | verde | verde | 6 (5 a 12) | 0 % | 5 |
 | 12/12 | verde | verde | 7 (5 a 12) | 0 % | 6 |
 | 13/12 | verde | verde | 7 (5 a 9) | 0 % | 7 |
-| 14/12 | verde | verde | 6 (4 a 8) | 0 % | 7 |
+| 14/12 | verde | verde | 6 (4 a 8) | 0 % | 6 |
+| 15/12 | verde | verde | 5 (4 a 6) | 0 % | 7 |
 
 Limites de caudal: amarelo 164, laranja 376, vermelho 970 m³/s. "Alerta" é o nível previsto por pelo menos metade dos 51 cenários; "alerta possível" por pelo menos 20 %.
 
-**Segunda opinião (modelo próprio, só com a chuva já caída):** 05/12: 10, 06/12: 8, 07/12: 7, 09/12: 8, 11/12: 15 m³/s.
+**Segunda opinião (modelo próprio, só com a chuva já caída):** 06/12: 8, 07/12: 8, 08/12: 7, 10/12: 9, 12/12: 16 m³/s.
 
 ## Qualidade da água: turbidez (cor da água vista por satélite)
 
@@ -41,7 +41,7 @@ A água do rio deve ser sempre tratada antes de beber (ferver, ou cloro). Com tu
 
 ## Confiança e limites
 
-- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-04 20:51 UTC.
+- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-05 02:55 UTC.
 - A chuva prevista só é usada como gatilho até 7 dias à frente.
 - Turbidez: índice de cor da água (NDTI) medido por satélite; dois satélites independentes concordam (correlação 0,92 no mesmo dia). A previsão dá maior probabilidade ao dia turvo em mais de 8 de cada 10 comparações entre um dia turvo e um dia normal (AUC 0,87, em anos que o modelo não viu; 0,88 noutro satélite e noutros anos). É um indicador relativo: não há medições no rio para o converter em unidades de turbidez.
 - Os limites dos alertas foram calculados com dados até 2021 e testados em 2022-2026.
