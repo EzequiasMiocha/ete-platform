@@ -1,6 +1,6 @@
 # Boletim ETE - Rio Incomáti, Marracuene
 
-**Emitido:** 2026-12-07 02:33 UTC · **Válido até:** 17/12
+**Emitido:** 2026-12-07 08:54 UTC · **Válido até:** 17/12
 
 ## Nível VERDE nos próximos 10 dias: nenhum cenário prevê cheia no Incomáti em Marracuene.
 
@@ -10,17 +10,17 @@
 
 | Dia | Alerta | Alerta possível | Caudal previsto (m³/s) | Cenários acima do limite laranja | Chuva 7 dias na bacia (mm) |
 |---|---|---|---|---|---|
-| 07/12 | verde | verde | 7 (7 a 7) | 0 % | 6 |
+| 07/12 | verde | verde | 7 (7 a 7) | 0 % | 7 |
 | 08/12 | verde | verde | 6 (6 a 6) | 0 % | 7 |
 | 09/12 | verde | verde | 5 (5 a 5) | 0 % | 7 |
 | 10/12 | verde | verde | 5 (4 a 5) | 0 % | 6 |
-| 11/12 | verde | verde | 5 (4 a 5) | 0 % | 6 |
+| 11/12 | verde | verde | 5 (4 a 5) | 0 % | 5 |
 | 12/12 | verde | verde | 5 (5 a 5) | 0 % | 5 |
-| 13/12 | verde | verde | 5 (5 a 6) | 0 % | 9 |
-| 14/12 | verde | verde | 5 (5 a 5) | 0 % | 9 |
-| 15/12 | verde | verde | 5 (4 a 7) | 0 % | 10 |
-| 16/12 | verde | verde | 5 (3 a 16) | 0 % | 10 |
-| 17/12 | verde | verde | 6 (3 a 39) | 0 % | 10 |
+| 13/12 | verde | verde | 5 (5 a 6) | 0 % | 10 |
+| 14/12 | verde | verde | 5 (5 a 5) | 0 % | 15 |
+| 15/12 | verde | verde | 5 (4 a 7) | 0 % | 15 |
+| 16/12 | verde | verde | 5 (3 a 16) | 0 % | 16 |
+| 17/12 | verde | verde | 6 (3 a 39) | 0 % | 19 |
 
 Limites de caudal: amarelo 164, laranja 376, vermelho 970 m³/s. "Alerta" é o nível previsto por pelo menos metade dos 51 cenários; "alerta possível" por pelo menos 20 %.
 
@@ -41,7 +41,7 @@ A água do rio deve ser sempre tratada antes de beber (ferver, ou cloro). Com tu
 
 ## Confiança e limites
 
-- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-07 02:33 UTC.
+- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-07 08:54 UTC.
 - A chuva prevista só é usada como gatilho até 7 dias à frente.
 - Turbidez: índice de cor da água (NDTI) medido por satélite; dois satélites independentes concordam (correlação 0,92 no mesmo dia). A previsão dá maior probabilidade ao dia turvo em mais de 8 de cada 10 comparações entre um dia turvo e um dia normal (AUC 0,87, em anos que o modelo não viu; 0,88 noutro satélite e noutros anos). É um indicador relativo: não há medições no rio para o converter em unidades de turbidez.
 - Os limites dos alertas foram calculados com dados até 2021 e testados em 2022-2026.
