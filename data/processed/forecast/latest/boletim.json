@@ -1,5 +1,5 @@
 {
- "emitido_utc": "2026-12-08T15:54:06+00:00",
+ "emitido_utc": "2026-12-08T18:25:03+00:00",
  "valido_ate": "2026-12-18",
  "desatualizado": false,
  "nivel_hoje": "verde",
@@ -177,12 +177,12 @@
  "aviso": "Boletim experimental do projecto Eyes to Earth. Não substitui os avisos oficiais do INGD, do INAM e da ARA-Sul. A turbidez é um indicador da cor da água visto por satélite: não mede se a água é segura.",
  "fontes": "Caudal: GloFAS v4 (Copernicus EMS) via Open-Meteo. Chuva: ECMWF IFS via Open-Meteo. Turbidez: Sentinel-2 (Copernicus). Terreno: Copernicus DEM, MERIT Hydro, JRC.",
  "estado": {
-  "emitido_utc": "2026-12-08T15:54:06+00:00",
+  "emitido_utc": "2026-12-08T18:25:03+00:00",
   "versao_codigo": "0.1.0",
   "fonte": "online",
   "problemas": [],
   "data_da_previsao": "2026-12-08",
-  "dados_obtidos_utc": "2026-12-08T15:54:08+00:00",
+  "dados_obtidos_utc": "2026-12-08T18:25:05+00:00",
   "idade_dos_dados_horas": -0.0,
   "desatualizado": false,
   "cenarios": 51,
