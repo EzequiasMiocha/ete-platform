@@ -1,0 +1,5 @@
+troco,estado,medicoes_em_20_dias,ultima_medicao,fiabilidade,medicao_usada,dias_elevada,prob_max,dia_prob_max,previsao
+1 montante (norte),sem medição recente,0,,reduzida,,-1,,,sem previsão
+2 troço médio,sem medição recente,0,,boa,,0,0.11,2026-12-11,pouco provável
+3 jusante,sem medição recente,0,,boa,,0,0.112,2026-12-10,pouco provável
+4 foz / estuário,sem medição recente,0,,boa,,0,0.108,2026-12-10,pouco provável
