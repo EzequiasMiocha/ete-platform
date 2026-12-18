@@ -1,5 +1,5 @@
 {
- "executado_utc": "2026-12-18T15:18:45+00:00",
+ "executado_utc": "2026-12-18T17:43:34+00:00",
  "codigo_de_saida": 0,
  "passos": [
   {
@@ -18,7 +18,7 @@
    "passo": "previsao",
    "estado": "ok",
    "detalhe": "",
-   "segundos": 5.5
+   "segundos": 3.5
   },
   {
    "passo": "pacote",
@@ -36,7 +36,7 @@
    "passo": "whatsapp",
    "estado": "não configurado",
    "detalhe": "nível verde: sem alerta · WhatsApp não configurado (faltam WHATSAPP_TOKEN e WHATSAPP_PHONE_ID); enviadas 0, perguntas de boas-vindas 0, disseram SIM 0, por responder 0",
-   "segundos": 0.4
+   "segundos": 0.2
   }
  ]
 }
