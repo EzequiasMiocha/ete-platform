@@ -1,5 +1,5 @@
 {
- "emitido_utc": "2026-12-20T04:59:16+00:00",
+ "emitido_utc": "2026-12-20T12:15:05+00:00",
  "valido_ate": "2026-12-30",
  "desatualizado": false,
  "nivel_hoje": "verde",
@@ -21,7 +21,7 @@
    "caudal_p10_m3s": 13.0,
    "caudal_p90_m3s": 13.1,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 12.0
+   "chuva_7d_mm": 15.6
   },
   {
    "data": "2026-12-21",
@@ -31,7 +31,7 @@
    "caudal_p10_m3s": 12.3,
    "caudal_p90_m3s": 12.9,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 18.5
+   "chuva_7d_mm": 26.0
   },
   {
    "data": "2026-12-22",
@@ -41,87 +41,87 @@
    "caudal_p10_m3s": 13.2,
    "caudal_p90_m3s": 16.8,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 19.6
+   "chuva_7d_mm": 28.3
   },
   {
    "data": "2026-12-23",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 19.0,
-   "caudal_p10_m3s": 16.4,
+   "caudal_mediana_m3s": 18.9,
+   "caudal_p10_m3s": 16.5,
    "caudal_p90_m3s": 25.4,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 41.5
+   "chuva_7d_mm": 48.8
   },
   {
    "data": "2026-12-24",
    "alerta": "verde",
    "alerta_possivel": "verde",
    "caudal_mediana_m3s": 22.9,
-   "caudal_p10_m3s": 19.5,
+   "caudal_p10_m3s": 19.6,
    "caudal_p90_m3s": 30.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 42.6
+   "chuva_7d_mm": 50.0
   },
   {
    "data": "2026-12-25",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 23.7,
-   "caudal_p10_m3s": 19.8,
-   "caudal_p90_m3s": 31.1,
+   "caudal_mediana_m3s": 23.5,
+   "caudal_p10_m3s": 20.1,
+   "caudal_p90_m3s": 31.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 41.7
+   "chuva_7d_mm": 49.6
   },
   {
    "data": "2026-12-26",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 23.8,
-   "caudal_p10_m3s": 19.1,
+   "caudal_mediana_m3s": 22.7,
+   "caudal_p10_m3s": 19.5,
    "caudal_p90_m3s": 42.2,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 41.1
+   "chuva_7d_mm": 49.1
   },
   {
    "data": "2026-12-27",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 25.4,
+   "caudal_mediana_m3s": 25.1,
    "caudal_p10_m3s": 18.6,
-   "caudal_p90_m3s": 53.6,
+   "caudal_p90_m3s": 73.8,
    "prob_laranja": 0.02,
-   "chuva_7d_mm": 35.1
+   "chuva_7d_mm": 39.3
   },
   {
    "data": "2026-12-28",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 40.6,
+   "caudal_mediana_m3s": 39.5,
    "caudal_p10_m3s": 20.6,
-   "caudal_p90_m3s": 125.8,
+   "caudal_p90_m3s": 126.3,
    "prob_laranja": 0.02,
-   "chuva_7d_mm": 26.1
+   "chuva_7d_mm": 26.9
   },
   {
    "data": "2026-12-29",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 55.4,
-   "caudal_p10_m3s": 24.5,
-   "caudal_p90_m3s": 120.3,
+   "caudal_mediana_m3s": 54.2,
+   "caudal_p10_m3s": 24.8,
+   "caudal_p90_m3s": 142.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 24.9
+   "chuva_7d_mm": 24.2
   },
   {
    "data": "2026-12-30",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 61.5,
-   "caudal_p10_m3s": 32.7,
-   "caudal_p90_m3s": 108.7,
+   "caudal_mediana_m3s": 60.7,
+   "caudal_p10_m3s": 34.6,
+   "caudal_p90_m3s": 132.7,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 2.9
+   "chuva_7d_mm": 4.0
   }
  ],
  "turbidez": [
@@ -145,8 +145,8 @@
    "fiabilidade": "boa",
    "medicao_usada": "",
    "dias_elevada": 0,
-   "prob_max": 0.33,
-   "dia_prob_max": "2026-12-24",
+   "prob_max": 0.38,
+   "dia_prob_max": "2026-12-22",
    "previsao": "possível"
   },
   {
@@ -177,12 +177,12 @@
  "aviso": "Boletim experimental do projecto Eyes to Earth. Não substitui os avisos oficiais do INGD, do INAM e da ARA-Sul. A turbidez é um indicador da cor da água visto por satélite: não mede se a água é segura.",
  "fontes": "Caudal: GloFAS v4 (Copernicus EMS) via Open-Meteo. Chuva: ECMWF IFS via Open-Meteo. Turbidez: Sentinel-2 (Copernicus). Terreno: Copernicus DEM, MERIT Hydro, JRC.",
  "estado": {
-  "emitido_utc": "2026-12-20T04:59:16+00:00",
+  "emitido_utc": "2026-12-20T12:15:05+00:00",
   "versao_codigo": "0.1.0",
   "fonte": "online",
   "problemas": [],
   "data_da_previsao": "2026-12-20",
-  "dados_obtidos_utc": "2026-12-20T04:59:18+00:00",
+  "dados_obtidos_utc": "2026-12-20T12:15:10+00:00",
   "idade_dos_dados_horas": -0.0,
   "desatualizado": false,
   "cenarios": 51,
