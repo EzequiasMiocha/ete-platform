@@ -1,28 +1,18 @@
 {
- "emitido_utc": "2026-12-20T21:36:55+00:00",
- "valido_ate": "2026-12-30",
+ "emitido_utc": "2026-12-21T05:40:16+00:00",
+ "valido_ate": "2026-12-31",
  "desatualizado": false,
  "nivel_hoje": "verde",
  "nivel_maximo_provavel": "verde",
  "dia_mais_critico": "2026-12-30",
  "nivel_maximo_possivel": "verde",
  "titulo": "Nível VERDE nos próximos 10 dias: nenhum cenário prevê cheia no Incomáti em Marracuene.",
- "mensagem_curta": "ETE Incomáti 20/12: alerta VERDE até 30/12. Sem sinais de cheia nos próximos dias. Não substitui avisos oficiais do INGD.",
+ "mensagem_curta": "ETE Incomáti 21/12: alerta VERDE até 31/12. Sem sinais de cheia nos próximos dias. Não substitui avisos oficiais do INGD.",
  "conselho": "Sem sinais de cheia nos próximos dias. Não é preciso fazer nada de especial.",
  "lugares_que_alagam_primeiro": [],
  "lugares_em_cheia_grande": [],
  "zona_a_avisar": null,
  "previsao_diaria": [
-  {
-   "data": "2026-12-20",
-   "alerta": "verde",
-   "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 13.0,
-   "caudal_p10_m3s": 13.0,
-   "caudal_p90_m3s": 13.1,
-   "prob_laranja": 0.0,
-   "chuva_7d_mm": 8.5
-  },
   {
    "data": "2026-12-21",
    "alerta": "verde",
@@ -31,7 +21,7 @@
    "caudal_p10_m3s": 12.5,
    "caudal_p90_m3s": 12.7,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 16.3
+   "chuva_7d_mm": 15.5
   },
   {
    "data": "2026-12-22",
@@ -41,7 +31,7 @@
    "caudal_p10_m3s": 13.3,
    "caudal_p90_m3s": 16.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 17.4
+   "chuva_7d_mm": 17.2
   },
   {
    "data": "2026-12-23",
@@ -51,7 +41,7 @@
    "caudal_p10_m3s": 16.3,
    "caudal_p90_m3s": 23.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 44.6
+   "chuva_7d_mm": 44.3
   },
   {
    "data": "2026-12-24",
@@ -61,7 +51,7 @@
    "caudal_p10_m3s": 19.6,
    "caudal_p90_m3s": 30.4,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 47.0
+   "chuva_7d_mm": 45.8
   },
   {
    "data": "2026-12-25",
@@ -71,7 +61,7 @@
    "caudal_p10_m3s": 20.6,
    "caudal_p90_m3s": 32.9,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 46.5
+   "chuva_7d_mm": 45.0
   },
   {
    "data": "2026-12-26",
@@ -81,7 +71,7 @@
    "caudal_p10_m3s": 19.6,
    "caudal_p90_m3s": 38.2,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 45.9
+   "chuva_7d_mm": 44.2
   },
   {
    "data": "2026-12-27",
@@ -91,7 +81,7 @@
    "caudal_p10_m3s": 19.4,
    "caudal_p90_m3s": 126.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 43.0
+   "chuva_7d_mm": 39.7
   },
   {
    "data": "2026-12-28",
@@ -101,7 +91,7 @@
    "caudal_p10_m3s": 18.7,
    "caudal_p90_m3s": 180.1,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 32.7
+   "chuva_7d_mm": 31.8
   },
   {
    "data": "2026-12-29",
@@ -111,7 +101,7 @@
    "caudal_p10_m3s": 24.1,
    "caudal_p90_m3s": 165.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 31.3
+   "chuva_7d_mm": 29.7
   },
   {
    "data": "2026-12-30",
@@ -121,7 +111,17 @@
    "caudal_p10_m3s": 36.6,
    "caudal_p90_m3s": 136.7,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 4.4
+   "chuva_7d_mm": 3.0
+  },
+  {
+   "data": "2026-12-31",
+   "alerta": "verde",
+   "alerta_possivel": "verde",
+   "caudal_mediana_m3s": 63.6,
+   "caudal_p10_m3s": 39.8,
+   "caudal_p90_m3s": 112.8,
+   "prob_laranja": 0.0,
+   "chuva_7d_mm": 3.3
   }
  ],
  "turbidez": [
@@ -177,12 +177,12 @@
  "aviso": "Boletim experimental do projecto Eyes to Earth. Não substitui os avisos oficiais do INGD, do INAM e da ARA-Sul. A turbidez é um indicador da cor da água visto por satélite: não mede se a água é segura.",
  "fontes": "Caudal: GloFAS v4 (Copernicus EMS) via Open-Meteo. Chuva: ECMWF IFS via Open-Meteo. Turbidez: Sentinel-2 (Copernicus). Terreno: Copernicus DEM, MERIT Hydro, JRC.",
  "estado": {
-  "emitido_utc": "2026-12-20T21:36:55+00:00",
+  "emitido_utc": "2026-12-21T05:40:16+00:00",
   "versao_codigo": "0.1.0",
   "fonte": "online",
   "problemas": [],
-  "data_da_previsao": "2026-12-20",
-  "dados_obtidos_utc": "2026-12-20T21:36:57+00:00",
+  "data_da_previsao": "2026-12-21",
+  "dados_obtidos_utc": "2026-12-21T05:40:18+00:00",
   "idade_dos_dados_horas": -0.0,
   "desatualizado": false,
   "cenarios": 51,
