@@ -1,6 +1,6 @@
 # Boletim ETE - Rio Incomáti, Marracuene
 
-**Emitido:** 2026-12-23 00:44 UTC · **Válido até:** 02/01
+**Emitido:** 2026-12-23 01:24 UTC · **Válido até:** 02/01
 
 ## Nível VERDE nos próximos 10 dias: nenhum cenário prevê cheia no Incomáti em Marracuene.
 
@@ -15,12 +15,12 @@
 | 25/12 | verde | verde | 23 (21 a 27) | 0 % | 41 |
 | 26/12 | verde | verde | 23 (20 a 29) | 0 % | 41 |
 | 27/12 | verde | verde | 21 (19 a 26) | 0 % | 36 |
-| 28/12 | verde | verde | 30 (25 a 61) | 0 % | 30 |
-| 29/12 | verde | verde | 56 (39 a 115) | 0 % | 34 |
-| 30/12 | verde | verde | 67 (47 a 105) | 0 % | 14 |
-| 31/12 | verde | verde | 60 (46 a 87) | 0 % | 14 |
-| 01/01 | verde | verde | 53 (41 a 72) | 0 % | 15 |
-| 02/01 | verde | verde | 45 (37 a 61) | 0 % | 34 |
+| 28/12 | verde | verde | 30 (25 a 61) | 0 % | 36 |
+| 29/12 | verde | verde | 56 (39 a 115) | 0 % | 40 |
+| 30/12 | verde | verde | 67 (47 a 105) | 0 % | 21 |
+| 31/12 | verde | verde | 60 (46 a 87) | 0 % | 21 |
+| 01/01 | verde | verde | 53 (41 a 72) | 0 % | 21 |
+| 02/01 | verde | verde | 45 (37 a 61) | 0 % | 41 |
 
 Limites de caudal: amarelo 164, laranja 376, vermelho 970 m³/s. "Alerta" é o nível previsto por pelo menos metade dos 51 cenários; "alerta possível" por pelo menos 20 %.
 
@@ -41,7 +41,7 @@ A água do rio deve ser sempre tratada antes de beber (ferver, ou cloro). Com tu
 
 ## Confiança e limites
 
-- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-23 00:47 UTC.
+- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-23 01:24 UTC.
 - A chuva prevista só é usada como gatilho até 7 dias à frente.
 - Turbidez: índice de cor da água (NDTI) medido por satélite; dois satélites independentes concordam (correlação 0,92 no mesmo dia). A previsão dá maior probabilidade ao dia turvo em mais de 8 de cada 10 comparações entre um dia turvo e um dia normal (AUC 0,87, em anos que o modelo não viu; 0,88 noutro satélite e noutros anos). É um indicador relativo: não há medições no rio para o converter em unidades de turbidez.
 - Os limites dos alertas foram calculados com dados até 2021 e testados em 2022-2026.
