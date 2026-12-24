@@ -1,5 +1,5 @@
 {
- "emitido_utc": "2026-12-24T10:21:47+00:00",
+ "emitido_utc": "2026-12-24T18:45:28+00:00",
  "valido_ate": "2027-01-03",
  "desatualizado": false,
  "nivel_hoje": "verde",
@@ -21,105 +21,105 @@
    "caudal_p10_m3s": 19.5,
    "caudal_p90_m3s": 21.3,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 50.3
+   "chuva_7d_mm": 50.4
   },
   {
    "data": "2026-12-25",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 23.4,
-   "caudal_p10_m3s": 21.2,
-   "caudal_p90_m3s": 26.7,
+   "caudal_mediana_m3s": 24.8,
+   "caudal_p10_m3s": 24.6,
+   "caudal_p90_m3s": 24.9,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 49.5
+   "chuva_7d_mm": 49.7
   },
   {
    "data": "2026-12-26",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 25.4,
-   "caudal_p10_m3s": 22.7,
-   "caudal_p90_m3s": 29.3,
+   "caudal_mediana_m3s": 25.2,
+   "caudal_p10_m3s": 25.1,
+   "caudal_p90_m3s": 25.5,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 48.9
+   "chuva_7d_mm": 49.2
   },
   {
    "data": "2026-12-27",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 21.5,
-   "caudal_p10_m3s": 19.2,
-   "caudal_p90_m3s": 26.0,
+   "caudal_mediana_m3s": 22.0,
+   "caudal_p10_m3s": 21.7,
+   "caudal_p90_m3s": 22.4,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 45.7
+   "chuva_7d_mm": 46.2
   },
   {
    "data": "2026-12-28",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 26.0,
-   "caudal_p10_m3s": 21.1,
-   "caudal_p90_m3s": 79.3,
+   "caudal_mediana_m3s": 31.6,
+   "caudal_p10_m3s": 31.1,
+   "caudal_p90_m3s": 32.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 35.4
+   "chuva_7d_mm": 37.7
   },
   {
    "data": "2026-12-29",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 69.6,
-   "caudal_p10_m3s": 42.4,
-   "caudal_p90_m3s": 133.0,
+   "caudal_mediana_m3s": 67.4,
+   "caudal_p10_m3s": 66.9,
+   "caudal_p90_m3s": 68.2,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 36.4
+   "chuva_7d_mm": 37.3
   },
   {
    "data": "2026-12-30",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 77.3,
-   "caudal_p10_m3s": 56.5,
-   "caudal_p90_m3s": 110.4,
+   "caudal_mediana_m3s": 69.8,
+   "caudal_p10_m3s": 69.0,
+   "caudal_p90_m3s": 70.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 11.2
+   "chuva_7d_mm": 11.7
   },
   {
    "data": "2026-12-31",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 68.2,
-   "caudal_p10_m3s": 52.5,
-   "caudal_p90_m3s": 90.8,
+   "caudal_mediana_m3s": 60.8,
+   "caudal_p10_m3s": 59.8,
+   "caudal_p90_m3s": 62.1,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 16.7
+   "chuva_7d_mm": 17.1
   },
   {
    "data": "2027-01-01",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 57.8,
-   "caudal_p10_m3s": 46.4,
-   "caudal_p90_m3s": 74.0,
+   "caudal_mediana_m3s": 51.6,
+   "caudal_p10_m3s": 50.4,
+   "caudal_p90_m3s": 53.1,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 33.5
+   "chuva_7d_mm": 33.7
   },
   {
    "data": "2027-01-02",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 49.0,
-   "caudal_p10_m3s": 40.8,
-   "caudal_p90_m3s": 62.4,
+   "caudal_mediana_m3s": 44.3,
+   "caudal_p10_m3s": 42.6,
+   "caudal_p90_m3s": 47.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 38.2
+   "chuva_7d_mm": 38.3
   },
   {
    "data": "2027-01-03",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 43.7,
-   "caudal_p10_m3s": 37.2,
-   "caudal_p90_m3s": 58.8,
+   "caudal_mediana_m3s": 39.6,
+   "caudal_p10_m3s": 37.1,
+   "caudal_p90_m3s": 46.6,
    "prob_laranja": 0.0,
    "chuva_7d_mm": 43.7
   }
@@ -177,12 +177,12 @@
  "aviso": "Boletim experimental do projecto Eyes to Earth. Não substitui os avisos oficiais do INGD, do INAM e da ARA-Sul. A turbidez é um indicador da cor da água visto por satélite: não mede se a água é segura.",
  "fontes": "Caudal: GloFAS v4 (Copernicus EMS) via Open-Meteo. Chuva: ECMWF IFS via Open-Meteo. Turbidez: Sentinel-2 (Copernicus). Terreno: Copernicus DEM, MERIT Hydro, JRC.",
  "estado": {
-  "emitido_utc": "2026-12-24T10:21:47+00:00",
+  "emitido_utc": "2026-12-24T18:45:28+00:00",
   "versao_codigo": "0.1.0",
   "fonte": "online",
   "problemas": [],
   "data_da_previsao": "2026-12-24",
-  "dados_obtidos_utc": "2026-12-24T10:21:49+00:00",
+  "dados_obtidos_utc": "2026-12-24T18:45:30+00:00",
   "idade_dos_dados_horas": -0.0,
   "desatualizado": false,
   "cenarios": 51,
