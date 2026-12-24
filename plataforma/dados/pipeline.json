@@ -1,5 +1,5 @@
 {
- "executado_utc": "2026-12-23T18:59:53+00:00",
+ "executado_utc": "2026-12-24T00:48:40+00:00",
  "codigo_de_saida": 0,
  "passos": [
   {
@@ -18,7 +18,7 @@
    "passo": "previsao",
    "estado": "ok",
    "detalhe": "",
-   "segundos": 4.0
+   "segundos": 160.2
   },
   {
    "passo": "pacote",
