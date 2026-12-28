@@ -21,11 +21,13 @@ Princípios
   * Escrita em português; cada texto passa por t() e aparece na língua escolhida (PT, EN, FR).
 """
 
+import hmac
 import importlib
 import json
 import secrets
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -34,6 +36,7 @@ import idioma as L
 import inscricoes
 import contas
 import actualizar
+import visitas
 import alertas_whatsapp
 import conselhos
 import curiosidades
@@ -1432,6 +1435,12 @@ def pagina_sobre() -> None:
         T.subtitle(t("Boletim de hoje, completo") + ("" if L.lingua() == "pt" else " " + t("(em português)")))
         st.markdown(BOLETIM["texto"])
 
+    with st.expander(t("Estatísticas de visitas")):
+        T.html("<p>" + t("Para saber quantas pessoas usam a plataforma e o que mais procuram, contamos as visitas de forma anónima: que páginas e lugares "
+               "são abertos, em que língua, num telemóvel ou num computador, e a data e a hora. Para contar a mesma pessoa uma só vez, o aparelho guarda "
+               "um número aleatório durante um ano.") + "</p><p>" + t("Não guardamos nomes, números de telefone, contas, endereços IP nem o que escreve "
+               "na pesquisa.") + "</p>")
+
     T.section("Com o apoio de", eyebrow="Apoio")
     T.card("", "<p>" + t("Projecto financiado pelo <b>IAU Office of Astronomy for Development (OAD)</b> e apoiado pelo <b>DARA (Development in Africa with Radio Astronomy)</b>: "
            "usar a ciência e as técnicas da observação do céu para resolver problemas na Terra.") + "</p>" + T.support_logos(dark_background=False), kind="suave")
@@ -1945,7 +1954,7 @@ def formulario_entrar() -> None:
                 T.html(f"<div class='ete-codigo'>{T.html_escape(dados['codigo'])}</div>")
             else:
                 aviso_da_conta("errado" if resultado == "errado" else resultado, dados)
-    T.caption("Se perdeu também o código, fale com a equipa pelo WhatsApp que está no fundo da página.")
+    T.caption("Se perdeu também o código, escreva à equipa para o e-mail que está no fundo da página.")
 
 
 def formulario_criar() -> None:
@@ -2140,8 +2149,123 @@ def pagina_conta() -> None:
            "Os seus dados só servem para a sua conta e para os alertas que pedir, e pode apagá-los quando quiser.", "neutra")
 
 
+# ----------------------------------------------------------------------------- visits (anonymous: see visitas.py)
+def registar_visita(pagina: str) -> None:
+    """One row for each page opened in this visit: never the same page twice in a row, never the team's panel.
+    The first page of a visit gives the visitor's number: the one kept on the device, or a new one written there."""
+    if pagina == "painel":
+        return
+    detalhe = st.session_state.get("zona", "") if pagina == "zona" else ""
+    if st.session_state.get("_visita_ultima") == (pagina, detalhe):
+        return
+    try:
+        evento = "pagina"
+        if "_visita" not in st.session_state:
+            guardado = st.context.cookies.get(visitas.COOKIE)
+            novo = not visitas.identificador_valido(guardado)
+            origem = visitas.origem(st.query_params)
+            st.session_state["_visita"] = {"visitante": visitas.novo_id() if novo else guardado, "sessao": visitas.novo_id(8), "origem": origem,
+                                           "aparelho": visitas.aparelho(st.context.headers.get("User-Agent", ""), origem), "novo": novo}
+            evento = "entrada"
+        v = st.session_state["_visita"]
+        st.session_state["_visita_ultima"] = (pagina, detalhe)
+        visitas.registar(visitas.linha(v["visitante"], v["sessao"], evento, pagina, detalhe, L.lingua(), v["aparelho"], v["origem"]))
+        if v.pop("novo", False):                         # Streamlit cannot set cookies: the page's own script keeps the number on the device
+            seguro = " + (location.protocol === 'https:' ? '; Secure' : '')"
+            st.html(f"<script>/* {secrets.token_hex(4)} */ document.cookie = '{visitas.COOKIE}={v['visitante']}; Max-Age={visitas.DIAS_DO_COOKIE * 86400}; "
+                    f"Path=/; SameSite=Lax'{seguro};</script>", unsafe_allow_javascript=True)
+    except Exception:                                    # counting visits must never break the page
+        pass
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _todas_as_visitas() -> pd.DataFrame:
+    return visitas.ler()
+
+
+def pagina_painel() -> None:
+    """The team's panel (?p=painel): how many people come, what they open, and the log of each visit.
+    Behind the password ETE_PAINEL_SENHA (Streamlit secrets); without it the panel is off. Portuguese only."""
+    T.page_head("Equipa", "Visitas à plataforma", "Quantas pessoas entram, por onde navegam, em que língua e em que aparelho. "
+                "Tudo anónimo: sem nomes, números de telefone, contas nem endereços IP.")
+    senha = inscricoes.definicao("ETE_PAINEL_SENHA")
+    if not senha:
+        T.note("O painel está desligado: falta a definição ETE_PAINEL_SENHA nos segredos do Streamlit (ou no ambiente, neste computador).", "aviso")
+        return
+    if not st.session_state.get("_painel_aberto"):
+        if st.session_state.get("_painel_falhas", 0) >= 5:
+            T.note("Demasiadas tentativas erradas. Feche o separador e volte a abrir a página.", "aviso")
+            return
+        with st.form("form_painel", border=False):
+            escrita = st.text_input("Palavra-passe da equipa", type="password", key="painel_senha")
+            entrar_ = st.form_submit_button("Abrir o painel")
+        if entrar_:
+            if hmac.compare_digest(escrita.encode(), senha.encode()):
+                st.session_state["_painel_aberto"] = True
+                st.rerun()
+            st.session_state["_painel_falhas"] = st.session_state.get("_painel_falhas", 0) + 1
+            T.note("Palavra-passe errada.", "aviso")
+        return
+
+    if not visitas.permanente():
+        T.note("As visitas estão a ser guardadas no disco temporário do servidor e perdem-se quando ele reinicia. Para as guardar de vez, "
+               "ligue o Supabase (docs/visitas.sql e os segredos ETE_SUBSCRITORES, SUPABASE_URL e SUPABASE_SERVICE_KEY).", "aviso")
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        periodo = st.segmented_control("Período", ["Hoje", "7 dias", "30 dias", "Tudo"], default="7 dias", key="painel_periodo", label_visibility="collapsed")
+        robos = st.toggle("Contar também os robôs", key="painel_robos", help="O vigia que mantém a plataforma acordada e os motores de busca.")
+        if st.button("Actualizar", icon=":material/refresh:", key="painel_actualizar"):
+            _todas_as_visitas.clear()
+    try:
+        todas = _todas_as_visitas()
+    except Exception as erro:
+        T.note(f"Não foi possível ler as visitas: {erro}", "aviso")
+        return
+    agora_ = pd.Timestamp.now(tz="Africa/Maputo")
+    desde = {"Hoje": agora_.normalize(), "7 dias": agora_ - pd.Timedelta(days=7), "30 dias": agora_ - pd.Timedelta(days=30)}.get(periodo or "Tudo")
+    r = visitas.resumo(todas, desde=desde, robos=robos)
+    T.kpis([{"rotulo": "Pessoas", "valor": str(r["pessoas"]), "nota": f"{r['novas']} pela primeira vez"},
+            {"rotulo": "Visitas", "valor": str(r["visitas"]), "nota": "abrir a plataforma num separador"},
+            {"rotulo": "Páginas vistas", "valor": str(r["paginas"]), "nota": f"{r['por_visita']:.1f} por visita".replace(".", ",")},
+            {"rotulo": "No telemóvel", "valor": f"{r['telemovel']}%", "nota": "das visitas"}])
+    T.caption("Uma pessoa é um aparelho: o mesmo telemóvel conta uma vez, mesmo que volte noutro dia. Quem apaga os cookies, usa a navegação privada "
+              "ou outro aparelho conta outra vez. A hora é a de Maputo.")
+    if not r["visitas"]:
+        T.note("Ainda não há visitas neste período.", "neutra")
+        return
+    T.subtitle("Visitas por dia")
+    dias = r["por_dia"].assign(rotulo=lambda d: pd.to_datetime(d["dia"]).dt.strftime("%d/%m"))
+    st.altair_chart(alt.Chart(dias).mark_bar(color="#615C9F", size=min(36, max(4, 700 // max(len(dias), 1))))
+                    .encode(x=alt.X("rotulo:O", sort=None, title=None, axis=alt.Axis(labelAngle=0 if len(dias) <= 14 else -60)),
+                            y=alt.Y("visitas:Q", title="visitas", axis=alt.Axis(tickMinStep=1)),
+                            tooltip=[alt.Tooltip("rotulo:N", title="dia"), alt.Tooltip("visitas:Q", title="visitas"), alt.Tooltip("pessoas:Q", title="pessoas")])
+                    .properties(height=240), width="stretch")
+    col1, col2 = st.columns(2)
+    with col1:
+        T.subtitle("Páginas mais abertas")
+        T.table(r["paginas_vistas"])
+        T.subtitle("Línguas")
+        T.table(r["linguas"])
+    with col2:
+        T.subtitle("Lugares mais procurados")
+        if len(r["lugares"]):
+            T.table(r["lugares"].head(15))
+        else:
+            T.caption("Nenhuma página de um lugar aberta neste período.")
+        T.subtitle("Aparelhos")
+        T.table(r["aparelhos"])
+        T.subtitle("De onde vêm")
+        T.table(r["origens"])
+    T.caption("A origem só é conhecida quando a ligação a diz: partilhe ligações como ete-platform.streamlit.app/?origem=whatsapp ou ?origem=linkedin.")
+    T.subtitle("Registo das visitas")
+    st.dataframe(r["registo"], hide_index=True, height=min(460, 38 + 35 * len(r["registo"])), width="stretch",
+                 column_config={"Minutos": st.column_config.NumberColumn(format="%.1f"), "Percurso": st.column_config.TextColumn(width="large")})
+    csv = todas.assign(quando=todas["quando_utc"].dt.tz_convert("Africa/Maputo").dt.strftime("%Y-%m-%d %H:%M:%S")).drop(columns=["quando_utc", "id"])
+    st.download_button("Descarregar todas as visitas (CSV)", csv.to_csv(index=False).encode("utf-8"), f"visitas_{agora_:%Y-%m-%d}.csv", "text/csv",
+                       icon=":material/download:", key="painel_csv")
+
+
 # ----------------------------------------------------------------------------- shell
-ESCONDIDAS = {"zona", "conta"}                           # pages opened from the search bar and the account button, not from the bars
+ESCONDIDAS = {"zona", "conta", "painel"}                 # pages opened from the search bar, the account button or their address, not from the bars
 if st.session_state.get("pagina") not in {*PAGINAS, *ESCONDIDAS}:     # first visit, an old session or an old address (?p=mapa): the page that has it now
     pedida = st.session_state.get("pagina") or st.query_params.get("p")
     pedida = ANTIGAS.get(pedida, pedida)
@@ -2194,8 +2318,9 @@ if st.session_state.get("_pagina_mostrada") != pagina or ancora is not None:
             " setTimeout(() => el.scrollIntoView({block: 'start'}), 900); } else if (n++ < 60) setTimeout(ir, 150); }; setTimeout(ir, 150); })();</script>",
             unsafe_allow_javascript=True)
 
+registar_visita(pagina)
 {"inicio": pagina_inicio, "agua": pagina_agua, "cheias": pagina_cheias, "alertas": pagina_alertas, "sobre": pagina_sobre, "zona": pagina_zona,
- "conta": pagina_conta}[pagina]()
+ "conta": pagina_conta, "painel": pagina_painel}[pagina]()
 if pagina == "inicio" and not st.session_state.get("_convite_visto") and st.query_params.get("convite") != "0":
     convite_alertas()
 

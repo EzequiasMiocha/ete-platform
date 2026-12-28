@@ -250,7 +250,9 @@ report("«Agora não» marca o convite como visto (a janela fecha e não volta)"
 def rows():
     if not LISTA.exists():
         return []
-    with sqlite3.connect(LISTA) as ligacao:
+    with sqlite3.connect(LISTA) as ligacao:               # the visits make the file before any sign-up
+        if not ligacao.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'subscritores'").fetchone():
+            return []
         ligacao.row_factory = sqlite3.Row
         return [dict(r) for r in ligacao.execute("SELECT * FROM subscritores")]
 
@@ -357,6 +359,47 @@ app.text_input(key="apagar_senha").input("Rio-Incomati-26")
 app.button(key="apagar_enviar").click().run()
 report("Conta: apagar a conta (com a senha) apaga-a e pára os alertas", app, "conta" not in app.session_state and contas.entrar("ana.cossa", "Rio-Incomati-26")[0] == "errado"
        and not any(r["telefone"] == "258847654321" and r["estado"] == "activa" for r in rows()))
+
+# anonymous visits: the pages opened above were recorded, with only the allowed fields; the team's panel
+import time
+import visitas
+
+time.sleep(2)                                            # the rows are written apart from the page
+registadas = visitas.ler()
+ok_visitas = (len(registadas) > 0 and list(registadas.columns) == visitas.CAMPOS and set(registadas["evento"]) <= {"entrada", "pagina"}
+              and bool(registadas["visitante"].map(visitas.identificador_valido).all()))
+failures += 0 if ok_visitas else 1
+print(f"{'ok   ' if ok_visitas else 'FALHA'} Visitas: as páginas abertas ficam registadas, sem dados pessoais ({len(registadas)} linhas)")
+app = open_page("inicio")
+time.sleep(1)
+antes = len(visitas.ler())
+app.session_state["pagina"] = "cheias"
+app.run()
+app.run()                                                # a rerun of the same page is not a new page
+time.sleep(1)
+report("Visitas: mudar de página regista uma linha, repetir a mesma não", app, len(visitas.ler()) == antes + 1)
+app = open_page("sobre")
+report("O projecto: explica as estatísticas de visitas", app, any("Estatísticas de visitas" in str(e.label) for e in app.expander))
+
+os.environ.pop("ETE_PAINEL_SENHA", None)
+app = open_page("painel")
+report("Painel: sem palavra-passe definida, fica desligado", app, "O painel está desligado" in page_text(app))
+os.environ["ETE_PAINEL_SENHA"] = "senha-do-teste-26"
+app = open_page("painel")
+abrir_painel = lambda a: next(b for b in a.button if b.label == "Abrir o painel")
+app.text_input(key="painel_senha").input("errada")
+abrir_painel(app).click().run()
+report("Painel: palavra-passe errada não abre", app, "Palavra-passe errada" in page_text(app) and not app.session_state["_painel_aberto"]
+       if "_painel_aberto" in app.session_state else "Palavra-passe errada" in page_text(app))
+time.sleep(1)
+antes = len(visitas.ler())
+app.text_input(key="painel_senha").input("senha-do-teste-26")
+abrir_painel(app).click().run()
+texto = page_text(app)
+report("Painel: a palavra-passe certa mostra pessoas, visitas e o registo", app, "Pessoas" in texto and "Páginas vistas" in texto and len(app.dataframe) == 1)
+time.sleep(1)
+report("Painel: abrir o painel não conta como visita", app, len(visitas.ler()) == antes)
+os.environ.pop("ETE_PAINEL_SENHA", None)
 
 # translations added while the platform is running must be used without restarting it
 import idioma

@@ -120,7 +120,8 @@ def main() -> int:
     linhas, ultimo, estado = [], None, "sem resposta"
     navegador = Navegador(a.navegador, a.perfil)
     try:
-        navegador.abrir(a.url)
+        # ?origem=vigia: o registo das visitas (plataforma/visitas.py) conta esta visita como robô, fora dos números da equipa
+        navegador.abrir(a.url + ("&" if "?" in a.url else "?") + "origem=vigia")
         while time.time() - inicio < a.minutos * 60:
             estado = navegador.js(ESTADO) or "a carregar"
             if estado != ultimo:

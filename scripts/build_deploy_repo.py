@@ -59,6 +59,7 @@ SOURCE_WINS = [                       # (path in the project, path in the reposi
     ("plataforma/previsao_mapa.py", "plataforma/previsao_mapa.py"), ("plataforma/cartao_whatsapp.py", "plataforma/cartao_whatsapp.py"),
     ("plataforma/pesquisa.py", "plataforma/pesquisa.py"), ("plataforma/curiosidades.py", "plataforma/curiosidades.py"),
     ("plataforma/contas.py", "plataforma/contas.py"), ("plataforma/testar_contas.py", "plataforma/testar_contas.py"), ("docs/contas.sql", "docs/contas.sql"),
+    ("plataforma/visitas.py", "plataforma/visitas.py"), ("plataforma/testar_visitas.py", "plataforma/testar_visitas.py"), ("docs/visitas.sql", "docs/visitas.sql"),   # anonymous visits + team panel
     ("plataforma/actualizar.py", "plataforma/actualizar.py"), ("plataforma/testar_actualizar.py", "plataforma/testar_actualizar.py"),   # fresh data on every visit
     ("scripts/ver_subscritores.py", "scripts/ver_subscritores.py"), ("docs/subscritores.sql", "docs/subscritores.sql"),
     ("supabase", "supabase"),                       # the function that answers SIM / NÃO on WhatsApp (published by whatsapp_funcao.yml)
@@ -294,6 +295,9 @@ jobs:
       - name: Contas (senhas, sessões, recuperação)
         working-directory: plataforma
         run: python testar_contas.py
+      - name: Visitas (registo anónimo e painel da equipa)
+        working-directory: plataforma
+        run: python testar_visitas.py
       - name: Dados frescos (pedido de actualização ao GitHub)
         working-directory: plataforma
         run: python testar_actualizar.py

@@ -28,6 +28,9 @@ jobs:
       - name: Contas (senhas, sessões, recuperação)
         working-directory: plataforma
         run: python testar_contas.py
+      - name: Visitas (registo anónimo e painel da equipa)
+        working-directory: plataforma
+        run: python testar_visitas.py
       - name: Dados frescos (pedido de actualização ao GitHub)
         working-directory: plataforma
         run: python testar_actualizar.py
