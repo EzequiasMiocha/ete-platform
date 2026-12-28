@@ -10,3 +10,6 @@ data/private/
 jupyter_env/
 *.zip
 participantes.csv
+# ficheiros abertos no LibreOffice ou no Office (têm o nome do utilizador e do computador)
+.~lock.*
+~$*

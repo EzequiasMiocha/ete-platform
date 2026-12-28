@@ -105,14 +105,15 @@ NEWER_WINS = [("data/raw/water_quality", "data/raw/water_quality", "*.csv")]
 SKIP = {"__pycache__", ".ipynb_checkpoints", "cache", "jupyter_env", "capturas", ".perfil_firefox", "participantes.csv",
         "secrets.toml", ".env"}          # keys never leave this computer, wherever they are
 SKIP_SUFFIX = {".zip", ".log", ".pyc"}
+LOCKS = (".~lock.", "~$")                 # the "file is open" markers of LibreOffice and Office (they hold the user and computer name)
 
 
 def copy(source: Path, target: Path, only_if_missing: bool = False) -> int:
     if not source.exists():
         return 0
     if source.is_dir():
-        return sum(copy(item, target / item.name, only_if_missing) for item in sorted(source.iterdir()) if item.name not in SKIP)
-    if source.suffix in SKIP_SUFFIX:
+        return sum(copy(item, target / item.name, only_if_missing) for item in sorted(source.iterdir()) if item.name not in SKIP and not item.name.startswith(LOCKS))
+    if source.suffix in SKIP_SUFFIX or source.name.startswith(LOCKS):
         return 0
     if only_if_missing and target.exists():
         return 0
@@ -183,8 +184,11 @@ app_packages = ["streamlit", "folium", "streamlit-folium", "pandas", "requests",
 (TARGET / "plataforma" / "requirements.txt").write_text("# o que a aplicação precisa para correr (o boletim diário usa o requirements.txt da raiz)\n"
                                                          + "\n".join(f"{p}=={metadata.version(p)}" for p in app_packages) + "\n")
 
+for marca in [f for f in TARGET.rglob("*") if f.name.startswith(LOCKS) and ".git" not in f.relative_to(TARGET).parts]:
+    marca.unlink()                                       # an office "file is open" marker copied by an older build
 (TARGET / ".gitignore").write_text("__pycache__/\n*.pyc\n.env\n.venv/\n.ipynb_checkpoints/\nsecrets.toml\n# telefones das pessoas inscritas nos alertas: nunca no repositório\ndata/private/\n"
-                                   "# ambiente Python local do Workshop 2, zips de distribuição, lista de participantes\njupyter_env/\n*.zip\nparticipantes.csv\n")
+                                   "# ambiente Python local do Workshop 2, zips de distribuição, lista de participantes\njupyter_env/\n*.zip\nparticipantes.csv\n"
+                                   "# ficheiros abertos no LibreOffice ou no Office (têm o nome do utilizador e do computador)\n.~lock.*\n~$*\n")
 (TARGET / ".env.example").write_text("# Só é preciso para actualizar as imagens de cor da água (Earth Engine). O boletim diário não usa.\nEE_PROJECT=\n"
                                      "# Alertas no WhatsApp (ver guias/alertas_whatsapp.md)\nWHATSAPP_TOKEN=\nWHATSAPP_PHONE_ID=\nWHATSAPP_WABA_ID=\nWHATSAPP_APP_ID=\n"
                                      "WHATSAPP_VERIFY_TOKEN=\nMETA_APP_SECRET=\n# fase de teste: só estes números recebem mensagens (separados por vírgulas); vazio = todos\n"
