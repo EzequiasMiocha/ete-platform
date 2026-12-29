@@ -1,5 +1,5 @@
 {
- "emitido_utc": "2026-12-29T03:12:40+00:00",
+ "emitido_utc": "2026-12-29T07:05:44+00:00",
  "valido_ate": "2027-01-08",
  "desatualizado": false,
  "nivel_hoje": "verde",
@@ -21,7 +21,7 @@
    "caudal_p10_m3s": 80.8,
    "caudal_p90_m3s": 81.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 30.8
+   "chuva_7d_mm": 31.0
   },
   {
    "data": "2026-12-30",
@@ -51,7 +51,7 @@
    "caudal_p10_m3s": 64.3,
    "caudal_p90_m3s": 64.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 6.0
+   "chuva_7d_mm": 6.4
   },
   {
    "data": "2027-01-02",
@@ -61,7 +61,7 @@
    "caudal_p10_m3s": 54.6,
    "caudal_p90_m3s": 55.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 9.3
+   "chuva_7d_mm": 14.5
   },
   {
    "data": "2027-01-03",
@@ -71,7 +71,7 @@
    "caudal_p10_m3s": 47.4,
    "caudal_p90_m3s": 48.4,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 26.4
+   "chuva_7d_mm": 37.7
   },
   {
    "data": "2027-01-04",
@@ -81,7 +81,7 @@
    "caudal_p10_m3s": 41.6,
    "caudal_p90_m3s": 44.0,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 26.8
+   "chuva_7d_mm": 38.9
   },
   {
    "data": "2027-01-05",
@@ -91,7 +91,7 @@
    "caudal_p10_m3s": 36.7,
    "caudal_p90_m3s": 40.3,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 28.1
+   "chuva_7d_mm": 39.2
   },
   {
    "data": "2027-01-06",
@@ -101,7 +101,7 @@
    "caudal_p10_m3s": 32.7,
    "caudal_p90_m3s": 38.7,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 28.3
+   "chuva_7d_mm": 40.9
   },
   {
    "data": "2027-01-07",
@@ -111,7 +111,7 @@
    "caudal_p10_m3s": 29.6,
    "caudal_p90_m3s": 41.8,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 28.7
+   "chuva_7d_mm": 41.4
   },
   {
    "data": "2027-01-08",
@@ -121,7 +121,7 @@
    "caudal_p10_m3s": 26.9,
    "caudal_p90_m3s": 61.1,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 25.4
+   "chuva_7d_mm": 37.8
   }
  ],
  "turbidez": [
@@ -145,8 +145,8 @@
    "fiabilidade": "boa",
    "medicao_usada": "",
    "dias_elevada": 0,
-   "prob_max": 0.08,
-   "dia_prob_max": "2027-01-08",
+   "prob_max": 0.1,
+   "dia_prob_max": "2027-01-05",
    "previsao": "pouco provável"
   },
   {
@@ -157,8 +157,8 @@
    "fiabilidade": "boa",
    "medicao_usada": "",
    "dias_elevada": 0,
-   "prob_max": 0.07,
-   "dia_prob_max": "2027-01-07",
+   "prob_max": 0.09,
+   "dia_prob_max": "2027-01-05",
    "previsao": "pouco provável"
   },
   {
@@ -169,20 +169,20 @@
    "fiabilidade": "boa",
    "medicao_usada": "",
    "dias_elevada": 0,
-   "prob_max": 0.07,
-   "dia_prob_max": "2027-01-07",
+   "prob_max": 0.09,
+   "dia_prob_max": "2027-01-05",
    "previsao": "pouco provável"
   }
  ],
  "aviso": "Boletim experimental do projecto Eyes to Earth. Não substitui os avisos oficiais do INGD, do INAM e da ARA-Sul. A turbidez é um indicador da cor da água visto por satélite: não mede se a água é segura.",
  "fontes": "Caudal: GloFAS v4 (Copernicus EMS) via Open-Meteo. Chuva: ECMWF IFS via Open-Meteo. Turbidez: Sentinel-2 (Copernicus). Terreno: Copernicus DEM, MERIT Hydro, JRC.",
  "estado": {
-  "emitido_utc": "2026-12-29T03:12:40+00:00",
+  "emitido_utc": "2026-12-29T07:05:44+00:00",
   "versao_codigo": "0.1.0",
   "fonte": "online",
   "problemas": [],
   "data_da_previsao": "2026-12-29",
-  "dados_obtidos_utc": "2026-12-29T03:12:42+00:00",
+  "dados_obtidos_utc": "2026-12-29T07:05:46+00:00",
   "idade_dos_dados_horas": -0.0,
   "desatualizado": false,
   "cenarios": 51,
