@@ -1,6 +1,6 @@
 # Boletim ETE - Rio Incomáti, Marracuene
 
-**Emitido:** 2026-12-31 17:12 UTC · **Válido até:** 10/01
+**Emitido:** 2026-12-31 23:37 UTC · **Válido até:** 10/01
 
 ## Nível VERDE nos próximos 10 dias: nenhum cenário prevê cheia no Incomáti em Marracuene.
 
@@ -11,16 +11,16 @@
 | Dia | Alerta | Alerta possível | Caudal previsto (m³/s) | Cenários acima do limite laranja | Chuva 7 dias na bacia (mm) |
 |---|---|---|---|---|---|
 | 31/12 | verde | verde | 77 (77 a 77) | 0 % | 3 |
-| 01/01 | verde | verde | 64 (64 a 64) | 0 % | 11 |
-| 02/01 | verde | verde | 54 (54 a 54) | 0 % | 13 |
-| 03/01 | verde | verde | 47 (47 a 48) | 0 % | 20 |
-| 04/01 | verde | verde | 42 (41 a 43) | 0 % | 27 |
-| 05/01 | verde | verde | 38 (36 a 40) | 0 % | 50 |
-| 06/01 | verde | verde | 36 (33 a 39) | 0 % | 56 |
-| 07/01 | verde | verde | 35 (30 a 49) | 0 % | 56 |
-| 08/01 | verde | verde | 42 (30 a 77) | 2 % | 49 |
-| 09/01 | verde | verde | 56 (34 a 176) | 6 % | 49 |
-| 10/01 | verde | verde | 71 (36 a 278) | 8 % | 45 |
+| 01/01 | verde | verde | 64 (64 a 64) | 0 % | 8 |
+| 02/01 | verde | verde | 54 (54 a 54) | 0 % | 12 |
+| 03/01 | verde | verde | 47 (47 a 48) | 0 % | 16 |
+| 04/01 | verde | verde | 42 (41 a 43) | 0 % | 24 |
+| 05/01 | verde | verde | 38 (36 a 40) | 0 % | 33 |
+| 06/01 | verde | verde | 36 (33 a 39) | 0 % | 35 |
+| 07/01 | verde | verde | 35 (30 a 49) | 0 % | 35 |
+| 08/01 | verde | verde | 42 (30 a 77) | 2 % | 31 |
+| 09/01 | verde | verde | 56 (34 a 176) | 6 % | 28 |
+| 10/01 | verde | verde | 71 (36 a 278) | 8 % | 25 |
 
 Limites de caudal: amarelo 164, laranja 376, vermelho 970 m³/s. "Alerta" é o nível previsto por pelo menos metade dos 51 cenários; "alerta possível" por pelo menos 20 %.
 
@@ -41,7 +41,7 @@ A água do rio deve ser sempre tratada antes de beber (ferver, ou cloro). Com tu
 
 ## Confiança e limites
 
-- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-31 17:12 UTC.
+- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2026-12-31 23:37 UTC.
 - A chuva prevista só é usada como gatilho até 7 dias à frente.
 - Turbidez: índice de cor da água (NDTI) medido por satélite; dois satélites independentes concordam (correlação 0,92 no mesmo dia). A previsão dá maior probabilidade ao dia turvo em mais de 8 de cada 10 comparações entre um dia turvo e um dia normal (AUC 0,87, em anos que o modelo não viu; 0,88 noutro satélite e noutros anos). É um indicador relativo: não há medições no rio para o converter em unidades de turbidez.
 - Os limites dos alertas foram calculados com dados até 2021 e testados em 2022-2026.
