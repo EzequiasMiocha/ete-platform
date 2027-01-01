@@ -1,6 +1,6 @@
 # Boletim ETE - Rio Incomáti, Marracuene
 
-**Emitido:** 2027-01-01 06:53 UTC · **Válido até:** 11/01
+**Emitido:** 2027-01-01 13:09 UTC · **Válido até:** 11/01
 
 ## Nível VERDE nos próximos 10 dias: nenhum cenário prevê cheia no Incomáti em Marracuene.
 
@@ -14,13 +14,13 @@
 | 02/01 | verde | verde | 54 (54 a 54) | 0 % | 11 |
 | 03/01 | verde | verde | 47 (47 a 48) | 0 % | 15 |
 | 04/01 | verde | verde | 42 (41 a 43) | 0 % | 25 |
-| 05/01 | verde | verde | 38 (36 a 40) | 0 % | 35 |
-| 06/01 | verde | verde | 36 (33 a 39) | 0 % | 38 |
-| 07/01 | verde | verde | 35 (30 a 49) | 0 % | 38 |
-| 08/01 | verde | verde | 42 (30 a 77) | 2 % | 33 |
-| 09/01 | verde | verde | 56 (34 a 176) | 6 % | 31 |
-| 10/01 | verde | verde | 71 (36 a 278) | 8 % | 34 |
-| 11/01 | verde | verde | 86 (44 a 239) | 8 % | 32 |
+| 05/01 | verde | verde | 38 (37 a 39) | 0 % | 35 |
+| 06/01 | verde | verde | 35 (34 a 38) | 0 % | 38 |
+| 07/01 | verde | verde | 35 (31 a 44) | 0 % | 38 |
+| 08/01 | verde | verde | 42 (33 a 61) | 2 % | 33 |
+| 09/01 | verde | verde | 56 (40 a 101) | 4 % | 31 |
+| 10/01 | verde | verde | 68 (47 a 122) | 4 % | 34 |
+| 11/01 | verde | verde | 78 (51 a 149) | 2 % | 32 |
 
 Limites de caudal: amarelo 164, laranja 376, vermelho 970 m³/s. "Alerta" é o nível previsto por pelo menos metade dos 51 cenários; "alerta possível" por pelo menos 20 %.
 
@@ -41,7 +41,7 @@ A água do rio deve ser sempre tratada antes de beber (ferver, ou cloro). Com tu
 
 ## Confiança e limites
 
-- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2027-01-01 06:54 UTC.
+- Previsão de caudal: 51 cenários do GloFAS; dados obtidos em 2027-01-01 13:09 UTC.
 - A chuva prevista só é usada como gatilho até 7 dias à frente.
 - Turbidez: índice de cor da água (NDTI) medido por satélite; dois satélites independentes concordam (correlação 0,92 no mesmo dia). A previsão dá maior probabilidade ao dia turvo em mais de 8 de cada 10 comparações entre um dia turvo e um dia normal (AUC 0,87, em anos que o modelo não viu; 0,88 noutro satélite e noutros anos). É um indicador relativo: não há medições no rio para o converter em unidades de turbidez.
 - Os limites dos alertas foram calculados com dados até 2021 e testados em 2022-2026.
