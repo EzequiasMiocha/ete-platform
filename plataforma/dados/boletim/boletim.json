@@ -1,10 +1,10 @@
 {
- "emitido_utc": "2027-01-02T06:11:37+00:00",
+ "emitido_utc": "2027-01-02T13:43:18+00:00",
  "valido_ate": "2027-01-12",
  "desatualizado": false,
  "nivel_hoje": "verde",
  "nivel_maximo_provavel": "verde",
- "dia_mais_critico": "2027-01-12",
+ "dia_mais_critico": "2027-01-11",
  "nivel_maximo_possivel": "verde",
  "titulo": "Nível VERDE nos próximos 10 dias: nenhum cenário prevê cheia no Incomáti em Marracuene.",
  "mensagem_curta": "ETE Incomáti 02/01: alerta VERDE até 12/01. Sem sinais de cheia nos próximos dias. Não substitui avisos oficiais do INGD.",
@@ -21,25 +21,25 @@
    "caudal_p10_m3s": 54.2,
    "caudal_p90_m3s": 54.3,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 13.0
+   "chuva_7d_mm": 12.1
   },
   {
    "data": "2027-01-03",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 47.2,
-   "caudal_p10_m3s": 46.9,
-   "caudal_p90_m3s": 47.8,
+   "caudal_mediana_m3s": 47.3,
+   "caudal_p10_m3s": 47.1,
+   "caudal_p90_m3s": 47.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 17.1
+   "chuva_7d_mm": 20.5
   },
   {
    "data": "2027-01-04",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 41.8,
-   "caudal_p10_m3s": 41.3,
-   "caudal_p90_m3s": 42.5,
+   "caudal_mediana_m3s": 42.2,
+   "caudal_p10_m3s": 41.7,
+   "caudal_p90_m3s": 43.3,
    "prob_laranja": 0.0,
    "chuva_7d_mm": 24.7
   },
@@ -47,81 +47,81 @@
    "data": "2027-01-05",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 37.6,
-   "caudal_p10_m3s": 36.8,
-   "caudal_p90_m3s": 39.0,
+   "caudal_mediana_m3s": 38.0,
+   "caudal_p10_m3s": 37.1,
+   "caudal_p90_m3s": 39.8,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 43.5
+   "chuva_7d_mm": 38.7
   },
   {
    "data": "2027-01-06",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 34.8,
-   "caudal_p10_m3s": 33.6,
-   "caudal_p90_m3s": 37.9,
+   "caudal_mediana_m3s": 35.6,
+   "caudal_p10_m3s": 33.7,
+   "caudal_p90_m3s": 39.7,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 46.4
+   "chuva_7d_mm": 39.5
   },
   {
    "data": "2027-01-07",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 34.6,
-   "caudal_p10_m3s": 31.3,
-   "caudal_p90_m3s": 44.4,
+   "caudal_mediana_m3s": 34.3,
+   "caudal_p10_m3s": 31.1,
+   "caudal_p90_m3s": 42.2,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 46.3
+   "chuva_7d_mm": 39.3
   },
   {
    "data": "2027-01-08",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 42.5,
-   "caudal_p10_m3s": 33.4,
-   "caudal_p90_m3s": 61.4,
-   "prob_laranja": 0.02,
-   "chuva_7d_mm": 42.2
+   "caudal_mediana_m3s": 38.6,
+   "caudal_p10_m3s": 32.8,
+   "caudal_p90_m3s": 55.6,
+   "prob_laranja": 0.0,
+   "chuva_7d_mm": 33.8
   },
   {
    "data": "2027-01-09",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 56.1,
-   "caudal_p10_m3s": 39.8,
-   "caudal_p90_m3s": 101.1,
-   "prob_laranja": 0.04,
-   "chuva_7d_mm": 38.5
+   "caudal_mediana_m3s": 51.4,
+   "caudal_p10_m3s": 40.5,
+   "caudal_p90_m3s": 96.5,
+   "prob_laranja": 0.02,
+   "chuva_7d_mm": 31.4
   },
   {
    "data": "2027-01-10",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 68.5,
-   "caudal_p10_m3s": 47.2,
-   "caudal_p90_m3s": 122.3,
-   "prob_laranja": 0.04,
-   "chuva_7d_mm": 37.1
+   "caudal_mediana_m3s": 66.1,
+   "caudal_p10_m3s": 46.9,
+   "caudal_p90_m3s": 137.0,
+   "prob_laranja": 0.02,
+   "chuva_7d_mm": 25.8
   },
   {
    "data": "2027-01-11",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 77.9,
-   "caudal_p10_m3s": 50.8,
-   "caudal_p90_m3s": 149.0,
+   "caudal_mediana_m3s": 78.8,
+   "caudal_p10_m3s": 49.9,
+   "caudal_p90_m3s": 148.6,
    "prob_laranja": 0.02,
-   "chuva_7d_mm": 35.2
+   "chuva_7d_mm": 27.2
   },
   {
    "data": "2027-01-12",
    "alerta": "verde",
    "alerta_possivel": "verde",
-   "caudal_mediana_m3s": 77.9,
-   "caudal_p10_m3s": 51.4,
-   "caudal_p90_m3s": 142.2,
+   "caudal_mediana_m3s": 77.7,
+   "caudal_p10_m3s": 50.0,
+   "caudal_p90_m3s": 133.6,
    "prob_laranja": 0.0,
-   "chuva_7d_mm": 17.1
+   "chuva_7d_mm": 14.6
   }
  ],
  "turbidez": [
@@ -145,8 +145,8 @@
    "fiabilidade": "boa",
    "medicao_usada": "",
    "dias_elevada": 0,
-   "prob_max": 0.22,
-   "dia_prob_max": "2027-01-05",
+   "prob_max": 0.15,
+   "dia_prob_max": "2027-01-10",
    "previsao": "pouco provável"
   },
   {
@@ -157,8 +157,8 @@
    "fiabilidade": "boa",
    "medicao_usada": "",
    "dias_elevada": 0,
-   "prob_max": 0.22,
-   "dia_prob_max": "2027-01-07",
+   "prob_max": 0.13,
+   "dia_prob_max": "2027-01-10",
    "previsao": "pouco provável"
   },
   {
@@ -169,20 +169,20 @@
    "fiabilidade": "boa",
    "medicao_usada": "",
    "dias_elevada": 0,
-   "prob_max": 0.2,
-   "dia_prob_max": "2027-01-07",
+   "prob_max": 0.12,
+   "dia_prob_max": "2027-01-10",
    "previsao": "pouco provável"
   }
  ],
  "aviso": "Boletim experimental do projecto Eyes to Earth. Não substitui os avisos oficiais do INGD, do INAM e da ARA-Sul. A turbidez é um indicador da cor da água visto por satélite: não mede se a água é segura.",
  "fontes": "Caudal: GloFAS v4 (Copernicus EMS) via Open-Meteo. Chuva: ECMWF IFS via Open-Meteo. Turbidez: Sentinel-2 (Copernicus). Terreno: Copernicus DEM, MERIT Hydro, JRC.",
  "estado": {
-  "emitido_utc": "2027-01-02T06:11:37+00:00",
+  "emitido_utc": "2027-01-02T13:43:18+00:00",
   "versao_codigo": "0.1.0",
   "fonte": "online",
   "problemas": [],
   "data_da_previsao": "2027-01-02",
-  "dados_obtidos_utc": "2027-01-02T06:11:39+00:00",
+  "dados_obtidos_utc": "2027-01-02T13:43:19+00:00",
   "idade_dos_dados_horas": -0.0,
   "desatualizado": false,
   "cenarios": 51,
